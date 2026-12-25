@@ -1,0 +1,318 @@
+// Kurs ishini bosqichma-bosqich yozadigan jarayon. Har qadam darhol bazaga yoziladi,
+// shuning uchun istalgan joyda uzilsa, qolgan joyidan davom etadi.
+import belgilash from "../kontekst/belgilash.md?raw";
+import { AIZanjir, jsonOl, ToxtatildiXato, type Hodisa } from "./ai";
+import { bolimBeti, jamiBet } from "./hujjat";
+import { manbaIzla, qoldaManbalar } from "./manbalar";
+import { ombor } from "./ombor";
+import { pythonBajar, PythonYoq } from "./python";
+import { tahlil } from "./tahlil";
+import { yangiId, type Bolim, type Ish, type Malumot, type Manba, type Reja } from "./turlar";
+
+export const MIN_BET = 30, MAX_BET = 50;
+const SOZ_BET = 235; // TNR 14, 1,5 interval: bir betga taxminan shuncha so'z
+/** Titul, mundarija, kirish, xulosa va adabiyotlarga ketadigan betlar */
+const DOIMIY = { titulMundarija: 2, kirish: 2.5, xulosa: 1.5, adabiyot: 2 };
+const DOIMIY_JAMI = DOIMIY.titulMundarija + DOIMIY.kirish + DOIMIY.xulosa + DOIMIY.adabiyot;
+
+export const zanjir = new AIZanjir(() => ombor.holat().sozlama.provayderlar);
+const ishlayotgan = new Map<string, AbortController>();
+
+export type Jonli = { bosqich: string; hodisa?: Hodisa };
+let jonli: Record<string, Jonli> = {};
+const tinglovchilar = new Set<() => void>();
+export const jonliHolat = { obuna: (t: () => void) => { tinglovchilar.add(t); return () => { tinglovchilar.delete(t); }; }, holat: () => jonli };
+function jonliYoz(id: string, y: Partial<Jonli> | null) {
+  const { [id]: eski, ...qolgan } = jonli;
+  jonli = y ? { ...qolgan, [id]: { ...(eski ?? { bosqich: "" }), ...y } } : qolgan;
+  tinglovchilar.forEach((t) => t());
+}
+
+const jurnal = (id: string, matn: string) => ombor.saqla(id, (i) => ({ ...i, jurnal: [...i.jurnal, { vaqt: Date.now(), matn }].slice(-200) }));
+const bolimYoz = (id: string, bid: string, y: Partial<Bolim>) => ombor.saqla(id, (i) => ({ ...i, bolimlar: i.bolimlar.map((b) => (b.id === bid ? { ...b, ...y } : b)) }));
+
+function tizim(): string {
+  const s = ombor.holat().sozlama;
+  return [s.tuzilishQoidasi, s.uslubQoidasi, belgilash].join("\n\n");
+}
+
+async function sora(id: string, signal: AbortSignal, matn: string, q: { json?: boolean; boshi?: string; oqim?: (v: string) => void } = {}): Promise<string> {
+  const j = await zanjir.sora({ tizim: tizim(), matn, signal, ...q }, (h) => {
+    jonliYoz(id, { hodisa: h });
+    if (h.tur === "almashdi") void jurnal(id, h.matn);
+  });
+  await ombor.saqla(id, (i) => ({ ...i, tokenKirish: i.tokenKirish + j.kirish, tokenChiqish: i.tokenChiqish + j.chiqish }));
+  return j.matn;
+}
+
+async function soraJson<T>(id: string, signal: AbortSignal, matn: string, tekshir: (v: any) => T): Promise<T> {
+  let izoh = "";
+  for (let n = 0; ; n++) {
+    const j = await sora(id, signal, matn + izoh, { json: true });
+    try { return tekshir(jsonOl(j)); } catch (e) {
+      if (n >= 3) throw new Error(`AI to'g'ri formatda javob bermadi: ${(e as Error).message}`);
+      izoh = `\n\nOldingi javob yaroqsiz edi (${(e as Error).message}). Faqat to'g'ri JSON qaytar.`;
+    }
+  }
+}
+
+function malumotMatni(m: Malumot): string {
+  return [
+    `Mavzu: ${m.mavzu}`, `Fan: ${m.fan}`, m.yonalish && `Ta'lim yo'nalishi: ${m.yonalish}`,
+    m.dastur && `Ishlatiladigan dastur yoki til: ${m.dastur}`,
+    m.talablar && `Qo'shimcha talablar: ${m.talablar}`,
+  ].filter(Boolean).join("\n");
+}
+
+// ---------------- Reja ----------------
+export function rejaTekshir(v: any, jami: number): Reja {
+  const toza = (s: unknown) => String(s ?? "").replace(/^\s*(?:(?:[IVX]+|\d+)\s*[-–.]?\s*BOB\b[.:]?|\d+(?:\.\d+)+\.?|\d+\.(?=\s))\s*/i, "").replace(/\s*\.$/, "").trim();
+  const boblar = (Array.isArray(v?.boblar) ? v.boblar : []).slice(0, 5).map((b: any) => ({
+    nomi: toza(b?.nomi),
+    paragraflar: (Array.isArray(b?.paragraflar) ? b.paragraflar : []).slice(0, 6)
+      .map((p: any) => ({ nomi: toza(p?.nomi), vazifa: String(p?.vazifa ?? ""), bet: Math.min(9, Math.max(1, Number(p?.bet) || 3)) }))
+      .filter((p: any) => p.nomi),
+  })).filter((b: any) => b.nomi && b.paragraflar.length);
+  if (boblar.length < 2) throw new Error("kamida 2 ta bob bo'lishi kerak");
+  if (boblar.some((b: any) => b.paragraflar.length < 2)) throw new Error("har bobda kamida 2 ta paragraf bo'lishi kerak");
+  const reja: Reja = {
+    boblar, ilova: typeof v.ilova === "string" ? v.ilova.trim() : "",
+    qidiruv: (Array.isArray(v.qidiruv) ? v.qidiruv : []).map(String).filter(Boolean),
+    kitoblar: (Array.isArray(v.kitoblar) ? v.kitoblar : []).filter((k: any) => k?.nomi && k?.muallif).map((k: any) => ({ nomi: String(k.nomi), muallif: String(k.muallif) })),
+  };
+  return betTaqsimla(reja, jami);
+}
+
+export function betTaqsimla(reja: Reja, jami: number): Reja {
+  const bor = jami - DOIMIY_JAMI - (reja.ilova ? 3 : 0);
+  const hozir = reja.boblar.flatMap((b) => b.paragraflar).reduce((a, p) => a + p.bet, 0);
+  return { ...reja, boblar: reja.boblar.map((b) => ({ ...b, paragraflar: b.paragraflar.map((p) => ({ ...p, bet: Math.max(1, Math.round((p.bet * bor * 2) / hozir) / 2) })) })) };
+}
+
+const REJA_SHAKL = `{"boblar":[{"nomi":"bob nomi raqamsiz","paragraflar":[{"nomi":"paragraf nomi raqamsiz","vazifa":"nimalar yoziladi: tushunchalar, formulalar, misollar, jadval, kod yoki grafiklar (2-4 gap)","bet":4}]}],"ilova":"ilovada nima bo'lishi yoki bo'sh satr","qidiruv":["ingliz tilida 6-8 ta ilmiy maqola qidiruv so'rovi, har biri 3-6 so'z"],"kitoblar":[{"muallif":"Familiya","nomi":"kitobning asl to'liq nomi"}]}`;
+
+export async function rejaTuz(id: string, izoh = "") {
+  await yugur(id, "reja-kutmoqda", async (signal) => {
+    const i = ombor.ish(id)!, m = i.malumot;
+    jonliYoz(id, { bosqich: "Reja tuzilmoqda" });
+    const shart = `${malumotMatni(m)}\nUmumiy hajm: ${m.bet} bet, shundan asosiy boblarga ${Math.round(m.bet - DOIMIY_JAMI)} bet.`;
+    const tayyor = m.tayyorReja && `\n\nO'qituvchi bergan reja. Boblar va paragraflar nomini aynan saqla, faqat vazifa va hajmni to'ldir:\n${m.tayyorReja}`;
+    const eski = izoh && i.reja ? `\n\nHozirgi reja:\n${JSON.stringify({ boblar: i.reja.boblar })}\n\nFoydalanuvchi talabi, shunga mos o'zgartir: ${izoh}` : "";
+    const oqi = (v: any) => rejaTekshir(v, m.bet);
+    let reja = await soraJson(id, signal, `Kurs ishi rejasini tuz.\n\n${shart}${tayyor}${eski}\n\nAvval mavzudagi har bir muhim so'z nimani talab qilishini o'yla, keyin rejani tuz. "kitoblar"ga mavzu bo'yicha haqiqatan mavjudligiga ishonching komil bo'lgan 10-14 ta darslik yoki monografiya yoz (ular katalogdan tekshiriladi).\n\nFaqat JSON qaytar:\n${REJA_SHAKL}`, oqi);
+    if (!m.tayyorReja) {
+      jonliYoz(id, { bosqich: "Mundarija mavzuga mosligi tekshirilmoqda" });
+      reja = await soraJson(id, signal, `Sen talabchan ilmiy rahbarsan. Kurs ishi rejasini tekshirib, kamchiligini tuzat.\n\n${shart}${izoh && `\nFoydalanuvchi talabi: ${izoh}`}\n\nReja:\n${JSON.stringify(reja)}\n\nTekshir: mavzudagi har bir muhim tushuncha qamralganmi; sarlavhalar umumiy emas, mavzuga xosmi; takror yoki ortiqcha paragraf yo'qmi; tartib nazariyadan amaliyotga boradimi; sarlavhalar imlosi to'g'rimi; vazifalar yetarlicha aniqmi. Yaxshi joylarini o'zgartirma.\n\nTuzatilgan to'liq rejani shu shaklda, faqat JSON qilib qaytar:\n${REJA_SHAKL}`, oqi);
+    }
+    await ombor.saqla(id, (x) => ({ ...x, reja, holat: "reja-tayyor", bolimlar: [], manbalar: [], manbaIzlandi: false }));
+    if (m.avto) { await tasdiqla(id, reja); await yozish(id, signal); }
+  });
+}
+
+/** Reja tasdiqlangach, bo'limlar ro'yxati yaratiladi. */
+export async function tasdiqla(id: string, reja: Reja) {
+  const b = (tur: Bolim["tur"], sarlavha: string, vazifa: string, bet: number, bob = 0, raqam = ""): Bolim =>
+    ({ id: yangiId(), tur, bob, raqam, sarlavha, vazifa, bet, matn: "", qoralama: "", qisqacha: "", holat: "kutmoqda", xato: "", natijalar: {} });
+  const bolimlar = [
+    b("kirish", "Kirish", "", DOIMIY.kirish),
+    ...reja.boblar.flatMap((x, bi) => x.paragraflar.map((p, pi) => b("paragraf", p.nomi, p.vazifa, p.bet, bi + 1, `${bi + 1}.${pi + 1}`))),
+    b("xulosa", "Xulosa", "", DOIMIY.xulosa),
+    ...(reja.ilova ? [b("ilova", "Ilova", reja.ilova, 3)] : []),
+  ];
+  await ombor.saqla(id, (i) => ({ ...i, reja, bolimlar }));
+}
+
+// ---------------- Manbalar ----------------
+async function manbalarniTop(id: string, signal: AbortSignal) {
+  const i = ombor.ish(id)!;
+  jonliYoz(id, { bosqich: "Adabiyotlar kataloglardan qidirilmoqda" });
+  const qolda = qoldaManbalar(i.malumot.manbalar);
+  const xabarlar: string[] = [];
+  let topildi = await manbaIzla(i.reja!, signal, (s) => xabarlar.push(s));
+  if (signal.aborted) throw new ToxtatildiXato();
+  if (topildi.length) {
+    jonliYoz(id, { bosqich: "Mavzuga mos adabiyotlar saralanmoqda" });
+    const kerak = Math.max(0, 20 - qolda.length);
+    const tanlangan = await soraJson(id, signal, `Mavzu: ${i.malumot.mavzu}\nFan: ${i.malumot.fan}\n\nQuyidagi manbalardan mavzuga bevosita aloqadorlarini tanla, ko'pi bilan ${kerak} ta. Darsliklarni afzal ko'r, aloqasizini olma.\n\n${topildi.map((m, n) => `${n + 1}. ${m.matn}`).join("\n")}\n\nFaqat JSON: {"tanlangan":[1,2]}`, (v) => {
+      if (!Array.isArray(v?.tanlangan)) throw new Error("tanlangan ro'yxati yo'q");
+      return [...new Set<number>(v.tanlangan.map(Number))].filter((n) => topildi[n - 1]).slice(0, kerak);
+    });
+    topildi = tanlangan.map((n) => topildi[n - 1]);
+  }
+  const kiril = (m: Manba) => /^\p{Script=Cyrillic}/u.test(m.matn);
+  const manbalar = [...qolda, ...topildi].sort((a, b) => Number(kiril(a)) - Number(kiril(b)) || a.matn.localeCompare(b.matn));
+  await ombor.saqla(id, (x) => ({ ...x, manbalar, manbaIzlandi: true }));
+  for (const x of xabarlar) await jurnal(id, x);
+  await jurnal(id, manbalar.length < 10 ? `Atigi ${manbalar.length} ta manba topildi. Adabiyotlar bo'limida o'zingiz qo'shing.` : `${manbalar.length} ta manba tayyor.`);
+}
+
+// ---------------- Bo'lim yozish ----------------
+function rejaMatni(i: Ish) {
+  return i.reja!.boblar.map((b, bi) => `${bi + 1}-bob. ${b.nomi}\n${b.paragraflar.map((p, pi) => `  ${bi + 1}.${pi + 1}. ${p.nomi}`).join("\n")}`).join("\n");
+}
+
+function bolimSorovi(i: Ish, b: Bolim, bet: number, izoh: string): string {
+  const oldingi = i.bolimlar.filter((x) => x.id !== b.id && x.qisqacha && x.tur === "paragraf");
+  const soz = Math.round(bet * SOZ_BET);
+  const vazifa = b.tur === "kirish" ? "Kirish qismini yoz. Tarkibi va tartibi qoidadagidek. Boblar mazmuni yuqoridagi qisqacha bayonlarga mos bo'lsin."
+    : b.tur === "xulosa" ? "Xulosa qismini yoz. Faqat ishda haqiqatan bor natijalarga tayan."
+    : b.tur === "ilova" ? `Ilovani yoz: ${b.vazifa}`
+    : `${b.raqam}-paragrafni yoz: "${b.sarlavha}".\nMazmuni: ${b.vazifa}`;
+  return [
+    malumotMatni(i.malumot),
+    `\nIsh rejasi:\n${rejaMatni(i)}`,
+    i.manbalar.length ? `\nManbalar (faqat shularga havola qil):\n${i.manbalar.map((m, n) => `[${n + 1}] ${m.matn}`).join("\n")}` : "\nManbalar ro'yxati yo'q, havola qo'yma.",
+    oldingi.length ? `\nYozib bo'lingan paragraflar (takrorlama, belgilash va atamalarni shularga moslashtir):\n${oldingi.map((x) => `${x.raqam}. ${x.qisqacha}`).join("\n")}` : "",
+    `\nVazifa. ${vazifa}`,
+    `Hajmi: taxminan ${soz} so'z (${bet} bet). Kod, jadval va formulalar ham shu hajmga kiradi. Hajmni takror bilan emas, misol, isbot va tahlil bilan to'ldir.`,
+    izoh && `Foydalanuvchi talabi: ${izoh}`,
+    `\nFaqat bo'lim matnini yoz. Eng oxirida keyingi bo'limlar uchun 2-4 gaplik bayon qoldir: nima yozildi, qaysi belgilash, misol va kodlar ishlatildi. Shakli: <qisqacha>...</qisqacha>`,
+  ].filter(Boolean).join("\n");
+}
+
+export function qisqachaAjrat(s: string): { matn: string; qisqacha: string } {
+  const m = s.match(/<qisqacha>([\s\S]*?)(?:<\/qisqacha>|$)/);
+  return { matn: s.replace(/<qisqacha>[\s\S]*?(?:<\/qisqacha>|$)/g, "").trim(), qisqacha: m?.[1].trim() ?? "" };
+}
+
+/** Ro'yxatda yo'q raqamga qilingan havolalarni olib tashlaydi. Kod va formulaga tegmaydi. */
+export function havolaTekshir(s: string, soni: number): string {
+  return s.split(/(```[\s\S]*?```|`[^`]*`|\$\$[\s\S]*?\$\$|\$[^$\n]*\$)/).map((q, i) => i % 2 ? q :
+    q.replace(/\s?\[(\d{1,3}(?:\s*[,;–-]\s*\d{1,3})*)\](?!\()/g, (h, r: string) => r.split(/\D+/).every((n) => +n >= 1 && +n <= soni) ? h : "")).join("");
+}
+
+async function bolimniYoz(id: string, bid: string, signal: AbortSignal, izoh = "") {
+  const ol = () => { const i = ombor.ish(id)!; return { i, b: i.bolimlar.find((x) => x.id === bid)! }; };
+  let { i, b } = ol();
+  const nom = b.raqam ? `${b.raqam}. ${b.sarlavha}` : b.sarlavha;
+  jonliYoz(id, { bosqich: `Yozilmoqda: ${nom}` });
+  await bolimYoz(id, bid, { holat: "yozilmoqda", xato: "" });
+
+  // Qoralama har soniyada saqlanadi: brauzer yopilsa ham yozilgani yo'qolmaydi.
+  let songgi = Date.now();
+  const oqim = (v: string) => { if (Date.now() - songgi > 1000) { songgi = Date.now(); void bolimYoz(id, bid, { qoralama: v }); } };
+  const bet = betMaqsad(i, b);
+  const xom = await sora(id, signal, bolimSorovi(i, b, bet, izoh), { boshi: b.qoralama || undefined, oqim });
+  let { matn, qisqacha } = qisqachaAjrat(xom);
+  matn = havolaTekshir(matn, i.manbalar.length);
+
+  // Hajm yetmasa, to'ldiriladi (ko'pi bilan ikki marta).
+  if (b.tur === "paragraf") for (let n = 0; n < 2; n++) {
+    const bor = bolimBeti({ ...b, matn }, i);
+    if (bor >= bet * 0.8) break;
+    jonliYoz(id, { bosqich: `To'ldirilmoqda: ${nom}` });
+    await bolimYoz(id, bid, { qoralama: matn });
+    const q = qisqachaAjrat(await sora(id, signal, `${bolimSorovi(i, b, bet, izoh)}\n\n---\nQuyidagi matn yozilgan, lekin hajmi yetarli emas. Uni qayta yozma, davomiga qo'yiladigan yangi qism yoz (taxminan ${Math.round((bet - bor) * SOZ_BET)} so'z): yangi misol, isbot, taqqoslash yoki tahlil. Bor fikrlarni takrorlama.\n\n${matn}`));
+    if (!q.matn) break;
+    matn += "\n\n" + havolaTekshir(q.matn, i.manbalar.length);
+    if (q.qisqacha) qisqacha = `${qisqacha} ${q.qisqacha}`.trim();
+  }
+  if (!qisqacha) qisqacha = `${b.sarlavha}: ${b.vazifa}`;
+  await bolimYoz(id, bid, { matn, qisqacha, qoralama: "", natijalar: {} });
+  await kodlarniBajar(id, bid, signal);
+  await bolimYoz(id, bid, { holat: "tayyor" });
+}
+
+/** Qolgan hajmni qolgan bo'limlarga taqsimlaydi: oldingilari uzun chiqsa, keyingilari qisqaradi va aksincha. */
+export function betMaqsad(i: Ish, b: Bolim): number {
+  if (b.tur !== "paragraf") return b.bet;
+  const par = i.bolimlar.filter((x) => x.tur === "paragraf");
+  const tayyor = par.filter((x) => x.id !== b.id && x.matn);
+  const qolgan = par.filter((x) => x.id === b.id || !x.matn);
+  const farq = tayyor.reduce((a, x) => a + x.bet - bolimBeti(x, i), 0);
+  const k = 1 + farq / qolgan.reduce((a, x) => a + x.bet, 0);
+  return Math.max(1, Math.round(b.bet * Math.min(1.5, Math.max(0.6, k)) * 2) / 2);
+}
+
+export async function kodlarniBajar(id: string, bid: string, signal: AbortSignal) {
+  if (!ombor.holat().sozlama.kodniIshgaTushir) return;
+  const ol = () => ombor.ish(id)!.bolimlar.find((x) => x.id === bid)!;
+  const kodlar = tahlil(ol().matn).flatMap((x) => (x.t === "kod" && x.ishga ? [x.v] : []));
+  for (let kod of kodlar) {
+    if (ol().natijalar[kod] && !ol().natijalar[kod].xato) continue;
+    jonliYoz(id, { bosqich: "Python kodi bajarilmoqda", hodisa: undefined });
+    let n;
+    try {
+      n = await pythonBajar(kod);
+      for (let u = 0; n.xato && u < 2; u++) {
+        if (signal.aborted) throw new ToxtatildiXato();
+        jonliYoz(id, { bosqich: "Koddagi xato tuzatilmoqda" });
+        const j = await sora(id, signal, `Quyidagi Python kodi xato berdi. Vazifasini o'zgartirmay tuzat.\n\n\`\`\`python\n${kod}\n\`\`\`\n\nXato:\n${n.xato}\n\nFaqat tuzatilgan to'liq kodni bitta \`\`\`python blokida qaytar.`);
+        const yangi = tahlil(j).find((x) => x.t === "kod");
+        if (yangi?.t !== "kod") break;
+        const eski = kod; kod = yangi.v;
+        await bolimYoz(id, bid, { matn: ol().matn.replace(eski, () => kod) });
+        n = await pythonBajar(kod);
+      }
+    } catch (e) {
+      if (!(e instanceof PythonYoq)) throw e;
+      await jurnal(id, `${e.message}. Kod natijasiz qoldi, keyinroq “Kodni bajarish” tugmasini bosing.`);
+      return;
+    }
+    if (signal.aborted) throw new ToxtatildiXato();
+    if (n.xato) await jurnal(id, `${ol().raqam || ol().sarlavha}: kod xatosi tuzatilmadi, qo'lda ko'ring.`);
+    else if (n.chiqish.trim()) {
+      jonliYoz(id, { bosqich: "Natija izohlanmoqda" });
+      n.izoh = qisqachaAjrat(await sora(id, signal, `Kurs ishining "${ol().sarlavha}" bo'limidagi dastur bajarildi. Natijani 3-6 gapda tahlil qil: aniq sonlarga tayan, nima ko'rinishini ayt. Sarlavha, kod va kirish so'zisiz, faqat bitta abzats.\n\nKod:\n${kod}\n\nNatija:\n${n.chiqish}`)).matn.replace(/\n+/g, " ");
+    }
+    const natija = n, kalit = kod;
+    await ombor.saqla(id, (i) => ({ ...i, bolimlar: i.bolimlar.map((b) => (b.id === bid ? { ...b, natijalar: { ...b.natijalar, [kalit]: natija } } : b)) }));
+  }
+}
+
+async function yozish(id: string, signal: AbortSignal) {
+  await ombor.saqla(id, (i) => ({ ...i, holat: "yozilmoqda" }));
+  if (!ombor.ish(id)!.manbaIzlandi) await manbalarniTop(id, signal);
+  // Kirish va xulosa boblar tayyor bo'lgach yoziladi, shunda ular ishning haqiqiy mazmuniga mos chiqadi.
+  const tartib = { paragraf: 0, ilova: 1, kirish: 2, xulosa: 3 };
+  const navbat = [...ombor.ish(id)!.bolimlar].sort((a, b) => tartib[a.tur] - tartib[b.tur]);
+  for (const { id: bid } of navbat) {
+    const b = ombor.ish(id)!.bolimlar.find((x) => x.id === bid)!;
+    if (b.holat === "tayyor") continue;
+    // Matn yozilgan, faqat kodni bajarish qolgan bo'lsa, qayta yozilmaydi.
+    if (b.matn && !b.qoralama) { await kodlarniBajar(id, bid, signal); await bolimYoz(id, bid, { holat: "tayyor" }); } else await bolimniYoz(id, bid, signal);
+  }
+  await ombor.saqla(id, (i) => ({ ...i, holat: "tayyor" }));
+  const b = jamiBet(ombor.ish(id)!);
+  await jurnal(id, `Ish tayyor: taxminan ${b} bet.${b < MIN_BET ? " Hajm kam, kerakli bo'limni “Qayta yozish” bilan kengaytiring." : b > MAX_BET ? " Hajm ko'p, biror bo'limni qisqartiring." : ""}`);
+}
+
+// ---------------- Boshqaruv ----------------
+/** Bitta ish bir vaqtda faqat bir marta yuradi, hatto ilova ikki oynada ochiq bo'lsa ham. */
+async function yugur(id: string, xatoHolati: Ish["holat"], vazifa: (s: AbortSignal) => Promise<void>) {
+  if (ishlayotgan.has(id)) return;
+  const nazorat = new AbortController();
+  ishlayotgan.set(id, nazorat);
+  jonliYoz(id, { bosqich: "Boshlanmoqda" });
+  try {
+    await navigator.locks.request(`ish-${id}`, { ifAvailable: true }, async (qulf) => {
+      if (!qulf) throw new Error("Bu ish boshqa oynada yozilmoqda.");
+      await vazifa(nazorat.signal);
+    });
+  } catch (e) {
+    const toxtadi = e instanceof ToxtatildiXato;
+    const xato = toxtadi ? "" : (e as Error).message;
+    await ombor.saqla(id, (i) => ({
+      ...i, holat: i.bolimlar.length ? "toxtagan" : i.reja ? "reja-tayyor" : xatoHolati,
+      bolimlar: i.bolimlar.map((b) => (b.holat === "yozilmoqda" ? { ...b, holat: xato ? "xato" : "kutmoqda", xato } : b)),
+    }));
+    await jurnal(id, toxtadi ? "To'xtatildi." : `Xato: ${xato}`);
+  } finally { ishlayotgan.delete(id); jonliYoz(id, null); }
+}
+
+export const toxtat = (id: string) => ishlayotgan.get(id)?.abort();
+export const yozdir = (id: string) => yugur(id, "toxtagan", (s) => yozish(id, s));
+export const qaytaYoz = (id: string, bid: string, izoh: string) => yugur(id, "toxtagan", async (s) => {
+  const oldin = ombor.ish(id)!.holat;
+  await bolimYoz(id, bid, { qoralama: "" });
+  await bolimniYoz(id, bid, s, izoh);
+  await ombor.saqla(id, (i) => ({ ...i, holat: i.bolimlar.every((b) => b.holat === "tayyor") ? "tayyor" : oldin === "tayyor" ? "toxtagan" : oldin }));
+});
+export const kodBajar = (id: string, bid: string) => yugur(id, "toxtagan", (s) => kodlarniBajar(id, bid, s));
+
+export async function yangiIsh(malumot: Malumot): Promise<string> {
+  const ish: Ish = { id: yangiId(), yaratilgan: Date.now(), yangilangan: Date.now(), holat: "reja-kutmoqda", malumot, reja: null, manbalar: [], manbaIzlandi: false, bolimlar: [], rasmlar: {}, tokenKirish: 0, tokenChiqish: 0, jurnal: [] };
+  await ombor.qosh(ish);
+  void rejaTuz(ish.id);
+  return ish.id;
+}

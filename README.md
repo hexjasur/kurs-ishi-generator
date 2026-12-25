@@ -1,1 +1,94 @@
-# kurs-ishi-generator
+# Kurs ishi generatori
+
+Mavzu, fan va ismingizni kiritasiz, ilova mundarija tuzadi, matnni yozadi, haqiqiy adabiyotlarni topadi va tayyor Word faylini beradi. Brauzerda ishlaydi, hamma ma'lumot o'z kompyuteringizda qoladi.
+
+## Nimalar qiladi
+
+- **Mundarija.** AI rejani mavzuga moslab tuzadi, keyin "ilmiy rahbar" sifatida qayta tekshiradi. Siz tasdiqlaysiz, o'zgartirasiz yoki talab yozib qayta tuzdirasiz.
+- **Hajm.** 30 dan 50 betgacha, odatda 40. Bir bo'lim uzun chiqsa, keyingilari qisqaradi.
+- **Bir nechta AI.** Gemini, OpenRouter, Claude yoki OpenAI formatidagi boshqa xizmat. Birining limiti tugasa, keyingisi yozilgan joydan davom etadi.
+- **Yo'qolmaydi.** Matn yozilayotganda har soniyada saqlanadi. Internet uzilsa yoki brauzer yopilsa, "Davom ettirish" tugmasini bosasiz.
+- **Haqiqiy adabiyotlar.** Manbalar Crossref va Open Library kataloglaridan olinadi, har birining havolasi bor.
+- **Ishlagan kod.** Python kodi brauzerda chindan bajariladi va natijasi ishga qo'yiladi. Python o'rnatish shart emas.
+- **Word.** Titul, mundarija, Times New Roman 14, interval 1,5, raqamlangan jadval, rasm va listinglar, Word'da tahrirlanadigan formulalar.
+
+## O'rnatish
+
+1. [nodejs.org](https://nodejs.org) saytidan Node.js'ning LTS versiyasini o'rnating (22.12 yoki undan yangi).
+2. Shu sahifada **Code → Download ZIP** tugmasini bosing va arxivni oching.
+3. Windows'da papkadagi `ishga-tushirish.bat` faylini ikki marta bosing. Birinchi safar kerakli paketlar yuklanadi, keyin brauzer o'zi ochiladi.
+
+Mac, Linux yoki terminal orqali:
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Manzil: http://localhost:5173. Ishlayotganda qora oynani yopmang.
+
+## AI kalitini ulash
+
+**Sozlamalar** sahifasida kamida bitta kalit kiriting va **Tekshirish** tugmasini bosing.
+
+| Xizmat | Kalit qayerdan | Izoh |
+|---|---|---|
+| Gemini | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Gmail hisobi yetadi. Bepul rejimi limitli |
+| OpenRouter | [openrouter.ai/keys](https://openrouter.ai/keys) | Bepul modellari bor, kunlik limitli |
+| Claude API | [platform.claude.com](https://platform.claude.com) | Alohida to'lanadi, claude.ai obunasi bu yerga o'tmaydi |
+| Boshqa | Xizmatning o'z sayti | Groq, DeepSeek, Ollama va hokazo |
+
+Kamida ikkita kalit kiriting, shunda limit tugaganda yozish to'xtamaydi. Yaxshiroq sifat kerak bo'lsa, "Modellar ro'yxati" tugmasi bilan kuchliroq modelni tanlang.
+
+Kalitlar faqat brauzeringizda turadi. Zaxira faylga ham, bu repozitoriyga ham tushmaydi.
+
+## Ishlatish
+
+1. **Yangi ish**: mavzu, fan nomi, hajm va titul ma'lumotlarini kiriting. Titul ma'lumotlari keyingi safar uchun eslab qolinadi.
+2. Mundarijani tekshiring va tasdiqlang.
+3. Yozilishini kuzating. Istalgan bo'limni **Tahrirlash** yoki talab yozib **Qayta yozish** mumkin.
+4. Skrinshot qo'yish: **Tahrirlash** rejimida Ctrl+V.
+5. **Word yuklash**. Fayl ochilganda Word maydonlarni yangilashni so'raydi, **Ha (Yes)** ni bosing: mundarijadagi betlar aniq bo'ladi.
+
+O'qituvchingiz talabi boshqacha bo'lsa, **Sozlamalar → Yozish qoidalari** bo'limida o'zgartiring. AI har safar shu matnni o'qiydi.
+
+## Topshirishdan oldin
+
+- Matnni to'liq o'qing. AI hisobda yoki faktda xato qilishi mumkin.
+- Adabiyotlarni havolasi orqali ochib ko'ring.
+- Faqat Python kodi bajariladi. Maple, C#, MATLAB kodini o'z dasturida ishga tushirib, skrinshotini qo'ying.
+- Bet soni ekranda taxminiy, aniq son Word'da ko'rinadi.
+
+## Muammo chiqsa
+
+| Belgi | Yechim |
+|---|---|
+| "Limit tugadi" | Kuting, ilova o'zi davom etadi. Yoki yana bitta kalit qo'shing |
+| "Port 5173 is already in use" | Ilova boshqa oynada ochiq, avval o'shani yoping |
+| Ishlar ko'rinmayapti | Avvalgi brauzerda va aynan `localhost:5173` manzilida oching |
+| Python muhiti yuklanmadi | Internetni tekshiring, keyin bo'limda "Kodni bajarish" tugmasini bosing |
+
+Brauzer ma'lumotlarini tozalash ishlarni ham o'chiradi. Muhim ishni **Zaxira** tugmasi bilan faylga saqlab qo'ying.
+
+## Dasturchilar uchun
+
+React, TypeScript va Vite, server yo'q.
+
+| Joy | Vazifasi |
+|---|---|
+| `src/kontekst/` | AI o'qiydigan qoidalar: tuzilish, uslub, belgilash |
+| `src/lib/generator.ts` | Reja → manbalar → paragraflar → kirish → xulosa |
+| `src/lib/ai.ts` | Provayderlar va ular orasida almashish |
+| `src/lib/docx.ts`, `omml.ts` | Word fayl va formulalar |
+| `src/lib/python.worker.ts` | Python'ni brauzerda bajarish (Pyodide) |
+
+```bash
+npm test
+```
+
+```bash
+npm run build
+```

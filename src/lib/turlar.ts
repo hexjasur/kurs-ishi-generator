@@ -1,0 +1,103 @@
+export interface Malumot {
+  mavzu: string;
+  fan: string;
+  talaba: string;
+  guruh: string;
+  universitet: string;
+  fakultet: string;
+  yonalish: string;
+  oqituvchi: string;
+  shahar: string;
+  yil: string;
+  /** Ishda ishlatiladigan dastur yoki til (Maple, Python, C#...). Bo'sh bo'lsa AI tanlaydi. */
+  dastur: string;
+  talablar: string;
+  /** O'qituvchi bergan tayyor reja, bo'lsa. */
+  tayyorReja: string;
+  /** Har qatorda bitta manba. */
+  manbalar: string;
+  bet: number;
+  format: Format;
+  avto: boolean;
+}
+
+export interface Format {
+  shrift: string;
+  olcham: number;
+  interval: number;
+  qogoz: "A4" | "Letter";
+  hoshiya: "teng" | "standart";
+  gerb: boolean;
+}
+
+export interface RejaParagraf { nomi: string; vazifa: string; bet: number }
+export interface RejaBob { nomi: string; paragraflar: RejaParagraf[] }
+export interface Reja {
+  boblar: RejaBob[];
+  ilova: string;
+  qidiruv: string[];
+  kitoblar: { muallif: string; nomi: string }[];
+}
+
+export interface Manba { id: string; matn: string; havola: string; tur: "topilgan" | "qolda" }
+
+export interface Natija { chiqish: string; rasmlar: string[]; xato: string; izoh: string }
+
+export type BolimTuri = "kirish" | "paragraf" | "xulosa" | "ilova";
+export type BolimHolati = "kutmoqda" | "yozilmoqda" | "tayyor" | "xato";
+
+export interface Bolim {
+  id: string;
+  tur: BolimTuri;
+  bob: number;
+  raqam: string;
+  sarlavha: string;
+  vazifa: string;
+  bet: number;
+  matn: string;
+  /** Yozish uzilib qolsa, shu yerdan davom etadi. */
+  qoralama: string;
+  qisqacha: string;
+  holat: BolimHolati;
+  xato: string;
+  /** Kod matni -> ishga tushirish natijasi */
+  natijalar: Record<string, Natija>;
+}
+
+export type IshHolati = "reja-kutmoqda" | "reja-tayyor" | "yozilmoqda" | "toxtagan" | "tayyor";
+
+export interface Ish {
+  id: string;
+  yaratilgan: number;
+  yangilangan: number;
+  holat: IshHolati;
+  malumot: Malumot;
+  reja: Reja | null;
+  manbalar: Manba[];
+  manbaIzlandi: boolean;
+  bolimlar: Bolim[];
+  rasmlar: Record<string, string>;
+  tokenKirish: number;
+  tokenChiqish: number;
+  jurnal: { vaqt: number; matn: string }[];
+}
+
+export type ProvayderTuri = "claude" | "gemini" | "openrouter" | "moslashuvchan";
+export interface Provayder {
+  id: string;
+  tur: ProvayderTuri;
+  kalit: string;
+  model: string;
+  manzil: string;
+  yoqilgan: boolean;
+}
+
+export interface Sozlama {
+  provayderlar: Provayder[];
+  tuzilishQoidasi: string;
+  uslubQoidasi: string;
+  kodniIshgaTushir: boolean;
+  oxirgiMalumot: Partial<Malumot>;
+}
+
+export const yangiId = () => crypto.randomUUID();

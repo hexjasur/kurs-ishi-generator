@@ -9,7 +9,7 @@ import type { Provayder } from "../src/lib/turlar";
 
 describe("matn tahlili", () => {
   it("bloklarni ajratadi va nomni keyingi jadval yoki kodga beradi", () => {
-    const b = tahlil("### Nom\nBir\nikki\n\nJadval: T\n| a | b |\n|---|---|\n| $|x|$ | `c|d` |\n\nListing: K\n```python ishga\nprint(1)\n```\n$$\nx^2\n$$\n1. bir\n2. ikki\n- uch");
+    const b = tahlil("### Nom\nBir\nikki\n\nJadval: T\n| a | b |\n|---|---|\n| $|x|$ | `c|d` |\n\nListing: K\n```python\nprint(1)\n```\n$$\nx^2\n$$\n1. bir\n2. ikki\n- uch");
     expect(b.map((x) => x.t)).toEqual(["sarlavha", "abzats", "jadval", "kod", "formula", "royxat", "royxat"]);
     expect(b[2]).toMatchObject({ nom: "T" });
     expect((b[2] as any).v[1]).toEqual([[{ t: "formula", v: "|x|" }], [{ t: "kod", v: "c|d" }]]);
@@ -18,6 +18,11 @@ describe("matn tahlili", () => {
   it("tutuq belgisini to'g'rilaydi, formula va kodga tegmaydi", () => {
     expect(tutuq("o'zbek, ma'no, G`alaba")).toBe("o‘zbek, ma’no, G‘alaba");
     expect(ichkiAjrat("bo'lsa $f'(x)$ va `o'q`")).toEqual([{ t: "matn", v: "bo‘lsa " }, { t: "formula", v: "f'(x)" }, { t: "matn", v: " va " }, { t: "kod", v: "o'q" }]);
+  });
+  it("AI unutgan qavsni yopadi, nomdagi kod belgisini olib tashlaydi", () => {
+    expect(ichkiAjrat("$\\frac{s}{s^2+1$")).toEqual([{ t: "formula", v: "\\frac{s}{s^2+1}" }]);
+    expect(ichkiAjrat("$\\{f$")).toEqual([{ t: "formula", v: "\\{f" }]);
+    expect(tahlil("Listing: `laplace` buyrug'i\n```maple\nx;\n```")[0]).toMatchObject({ nom: "laplace buyrug‘i", ishga: false });
   });
   it("yopilmagan blokda osilib qolmaydi", () => {
     expect(tahlil("```maple\nrestart;")).toHaveLength(1);
@@ -113,6 +118,17 @@ describe("AI zanjiri", () => {
   it("hamma kalit yaroqsiz bo'lsa, kutmasdan xato beradi", async () => {
     vi.stubGlobal("fetch", async () => new Response('{"error":{"message":"bad key"}}', { status: 401 }));
     await expect(sora(new AIZanjir(() => [p("gemini"), p("openrouter")]))).rejects.toThrow(/bad key/);
+  });
+  it("bitta kalitdagi modellar navbat bilan ishlaydi, bepul rejimda yo'q modelni kutmaydi", async () => {
+    const m: string[] = [];
+    vi.stubGlobal("fetch", async (_: string, i: RequestInit) => {
+      m.push(JSON.parse(String(i.body)).model);
+      return m.length === 1 ? new Response('{"error":{"message":"Quota exceeded, limit: 0, model: a"}}', { status: 429 }) : oqim([oa("ha", "stop")]);
+    });
+    const z = new AIZanjir(() => [{ ...p("openrouter"), model: "a, b" }]);
+    expect((await sora(z)).matn).toBe("ha");
+    await sora(z);
+    expect(m).toEqual(["a", "b", "b"]);
   });
   it("hammasi band bo'lsa kutib, keyin davom etadi", async () => {
     let n = 0;

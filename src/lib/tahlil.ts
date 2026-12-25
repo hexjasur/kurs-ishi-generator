@@ -23,6 +23,13 @@ export function tutuq(s: string): string {
     .replace(/(\p{L})['`´ʻʼ](?=\p{L})/gu, "$1’");
 }
 
+/** AI ba'zan oxirgi yopuvchi qavsni unutadi: \frac{a}{b → \frac{a}{b} */
+export function qavsTuzat(f: string): string {
+  const s = f.replace(/\\[{}\\]/g, "");
+  const kam = (s.match(/{/g)?.length ?? 0) - (s.match(/}/g)?.length ?? 0);
+  return kam > 0 ? f + "}".repeat(kam) : f;
+}
+
 export function ichkiAjrat(s: string): Ichki[] {
   const natija: Ichki[] = [];
   // Tartib muhim: avval kod va formula, ularning ichidagi * va ' belgilari matn emas.
@@ -34,7 +41,7 @@ export function ichkiAjrat(s: string): Ichki[] {
   for (const m of s.matchAll(re)) {
     matn(s.slice(oxir, m.index));
     if (m[1] !== undefined) natija.push({ t: "kod", v: m[1] });
-    else if (m[2] !== undefined || m[3] !== undefined) natija.push({ t: "formula", v: (m[2] ?? m[3]).trim() });
+    else if (m[2] !== undefined || m[3] !== undefined) natija.push({ t: "formula", v: qavsTuzat((m[2] ?? m[3]).trim()) });
     else {
       const qalin = m[4] !== undefined;
       for (const i of ichkiAjrat(m[4] ?? m[5])) {
@@ -88,7 +95,7 @@ export function tahlil(manba: string): Blok[] {
         const g = grafikOqi(v);
         if (g) b.push({ t: "grafik", g });
         nom = "";
-      } else if (v) b.push({ t: "kod", nom: nomOl(""), til, ishga: til === "python" && /\bishga\b/.test(m[3]), v });
+      } else if (v) b.push({ t: "kod", nom: nomOl(""), til, ishga: til === "python" && /\bprint\s*\(|\bplt\./.test(v), v });
       continue;
     }
     if ((m = s.match(/^\s*(\$\$|\\\[)(.*)$/))) {
@@ -97,11 +104,11 @@ export function tahlil(manba: string): Blok[] {
       while (!v.includes(yop) && i + 1 < q.length) v += "\n" + q[++i];
       const [f, qoldiq] = v.split(yop);
       i++;
-      if (f.trim()) b.push({ t: "formula", v: f.trim() });
+      if (f.trim()) b.push({ t: "formula", v: qavsTuzat(f.trim()) });
       if (qoldiq?.trim().length > 1) b.push({ t: "abzats", v: ichkiAjrat(qoldiq.trim()) });
       continue;
     }
-    if ((m = s.match(/^\s*\*{0,2}(Jadval|Listing|Rasm):\*{0,2}\s*(.+?)\*{0,2}\s*$/))) { nom = tutuq(m[2]); i++; continue; }
+    if ((m = s.match(/^\s*\*{0,2}(Jadval|Listing|Rasm):\*{0,2}\s*(.+?)\*{0,2}\s*$/))) { nom = tutuq(m[2].replace(/`/g, "")); i++; continue; }
     if ((m = s.match(/^\s*!\[(.*?)\]\(rasm:([\w-]+)\)\s*$/))) {
       b.push({ t: "rasm", nom: tutuq(m[1]) || nomOl("Rasm"), id: m[2] }); nom = ""; i++; continue;
     }

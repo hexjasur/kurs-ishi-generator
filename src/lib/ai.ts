@@ -10,7 +10,7 @@ export class AIXato extends Error {
 export class ToxtatildiXato extends Error { constructor() { super("To'xtatildi"); this.name = "ToxtatildiXato"; } }
 
 export const PROVAYDER: Record<ProvayderTuri, { nomi: string; manzil: string; model: string; kalitJoyi: string; izoh: string }> = {
-  gemini: { nomi: "Google Gemini", manzil: "https://generativelanguage.googleapis.com", model: "gemini-flash-latest", kalitJoyi: "https://aistudio.google.com/apikey", izoh: "Gmail hisobi bilan kalit olinadi, limitli bepul rejimi bor." },
+  gemini: { nomi: "Google Gemini", manzil: "https://generativelanguage.googleapis.com", model: "gemini-4-hydrogen, gemini-flash-latest, gemini-3.8-flash, gemini-3.6-flash, gemini-flash-lite-latest", kalitJoyi: "https://aistudio.google.com/apikey", izoh: "Gmail hisobi bilan kalit olinadi, limitli bepul rejimi bor." },
   openrouter: { nomi: "OpenRouter", manzil: "https://openrouter.ai/api/v1", model: "openrouter/free", kalitJoyi: "https://openrouter.ai/settings/keys", izoh: "Bitta kalit bilan ko'p model. “:free” bilan tugagan modellar bepul, lekin kunlik limiti bor." },
   claude: { nomi: "Claude API", manzil: "https://api.anthropic.com", model: "claude-opus-5-6", kalitJoyi: "https://platform.claude.com/settings/keys", izoh: "Alohida to'lanadi, claude.ai obunasi bu yerda ishlamaydi." },
   moslashuvchan: { nomi: "Boshqa (OpenAI formatida)", manzil: "", model: "", kalitJoyi: "", izoh: "Groq, DeepSeek, Ollama va OpenAI formatidagi boshqa xizmatlar." },
@@ -19,7 +19,8 @@ export const PROVAYDER: Record<ProvayderTuri, { nomi: string; manzil: string; mo
 interface Sorov { tizim: string; matn: string; json?: boolean; signal: AbortSignal; oqim?: (jami: string) => void; boshi?: string }
 interface Javob { matn: string; tugadi: boolean; kirish: number; chiqish: number }
 
-const JIMLIK = 180_000; // shuncha vaqt hech narsa kelmasa, aloqa uzilgan hisoblanadi
+const BIRINCHI = 45_000; // Gemini odatda birinchi belgini tez beradi, kechiksa model band
+const JIMLIK = 90_000; // shuncha vaqt hech narsa kelmasa, aloqa uzilgan hisoblanadi
 const MAX_TOKEN = 32_000;
 
 function httpXato(holat: number, tana: string, bosh?: Headers): AIXato {
@@ -29,6 +30,9 @@ function httpXato(holat: number, tana: string, bosh?: Headers): AIXato {
   if (holat === 401 || holat === 403 || /api key not valid|invalid.*api.?key/i.test(xabar)) return new AIXato("kalit", `Kalit qabul qilinmadi: ${xabar}`);
   if (holat === 402 || /credit balance/i.test(xabar)) return new AIXato("kalit", `Hisobda mablag' yetarli emas: ${xabar}`);
   if (holat === 404) return new AIXato("model", `Model topilmadi: ${xabar}`);
+  // "limit: 0" bepul rejimda bu model umuman yo'qligini bildiradi, kutish foydasiz
+  if (holat === 429 && /limit: 0\b/.test(xabar)) return new AIXato("model", "Bu model bepul kalitda ochiq emas");
+  if (holat === 429 && /PerDay/i.test(tana)) return new AIXato("limit", "Bugungi limit tugadi", Math.max(kutish, 1800));
   if (holat === 429) return new AIXato("limit", `Limit tugadi: ${xabar}`, kutish);
   if (holat === 408 || holat >= 500) return new AIXato("server", `Server xatosi (${holat}): ${xabar}`, kutish);
   return new AIXato("sorov", `So'rov rad etildi (${holat}): ${xabar}`);
@@ -61,7 +65,12 @@ async function gemini(p: Provayder, s: Sorov, belgi: () => void): Promise<Javob>
   const tana = {
     systemInstruction: { parts: [{ text: s.tizim }] },
     contents: [{ role: "user", parts: [{ text: s.matn }] }],
-    generationConfig: { maxOutputTokens: MAX_TOKEN, ...(s.json && { responseMimeType: "application/json" }) },
+    generationConfig: {
+      maxOutputTokens: MAX_TOKEN,
+      // Model o'ylayotganini bildirib turadi: shunda osilib qolgan so'rovni uzoq o'ylashdan ajratsa bo'ladi
+      thinkingConfig: { includeThoughts: true },
+      ...(s.json && { responseMimeType: "application/json" }),
+    },
   };
   for await (const e of sse(url, { method: "POST", signal: s.signal, headers: { "content-type": "application/json", "x-goog-api-key": p.kalit }, body: JSON.stringify(tana) })) {
     belgi();
@@ -126,20 +135,20 @@ async function claude(p: Provayder, s: Sorov, belgi: () => void): Promise<Javob>
 async function bitta(p: Provayder, s: Sorov): Promise<Javob> {
   const ich = new AbortController();
   let jim = false, taymer = 0 as unknown as ReturnType<typeof setTimeout>;
-  const belgi = () => { clearTimeout(taymer); taymer = setTimeout(() => { jim = true; ich.abort(); }, JIMLIK); };
+  const belgi = (ms = JIMLIK) => { clearTimeout(taymer); taymer = setTimeout(() => { jim = true; ich.abort(); }, ms); };
   const uz = () => ich.abort();
   s.signal.addEventListener("abort", uz);
   if (s.signal.aborted) ich.abort();
-  belgi();
+  belgi(p.tur === "gemini" ? BIRINCHI : JIMLIK);
   try {
     const fn = p.tur === "gemini" ? gemini : p.tur === "claude" ? claude : openai;
-    const j = await fn(p, { ...s, signal: ich.signal }, belgi);
+    const j = await fn(p, { ...s, signal: ich.signal }, () => belgi());
     if (!j.matn.trim()) throw new AIXato("server", "Bo'sh javob keldi");
     return j;
   } catch (e) {
     if (s.signal.aborted) throw new ToxtatildiXato();
     if (e instanceof AIXato) throw e;
-    throw new AIXato("tarmoq", jim ? "Uzoq vaqt javob kelmadi" : `Aloqa uzildi: ${(e as Error).message}`);
+    throw jim ? new AIXato("tarmoq", "Uzoq vaqt javob kelmadi", 300) : new AIXato("tarmoq", `Aloqa uzildi: ${(e as Error).message}`);
   } finally { clearTimeout(taymer); s.signal.removeEventListener("abort", uz); }
 }
 
@@ -157,6 +166,9 @@ export function butunQism(s: string): string {
   if ((v.match(/\$\$/g)?.length ?? 0) % 2) v = v.slice(0, v.lastIndexOf("$$"));
   return v.replace(/\n(?:Jadval|Listing|Rasm):[^\n]*\s*$/, "").trimEnd();
 }
+
+/** Model maydonida vergul bilan bir nechta model yozilishi mumkin: har biri alohida navbat va limitga ega. */
+export const yoyish = (p: Provayder): Provayder[] => p.model.split(",").map((m) => m.trim()).filter(Boolean).map((model) => ({ ...p, id: `${p.id}|${model}`, model }));
 
 interface Dam { gacha: number; ketma: number }
 export interface Hodisa { tur: "ishlatildi" | "almashdi" | "kutilmoqda"; matn: string; provayder?: string; gacha?: number }
@@ -178,7 +190,7 @@ export class AIZanjir {
     let kesildi = 0, sorovXato = 0;
     const xatolar = new Map<string, string>();
     for (;;) {
-      const bor = this.olish().filter((p) => p.yoqilgan && p.model && (p.kalit || p.tur === "moslashuvchan"));
+      const bor = this.olish().filter((p) => p.yoqilgan && (p.kalit || p.tur === "moslashuvchan")).flatMap(yoyish);
       if (!bor.length) throw new AIXato("kalit", "Birorta ham AI provayder ulanmagan. Sozlamalarda kalit kiriting.");
       const hozir = Date.now();
       const p = bor.find((b) => (this.dam.get(b.id)?.gacha ?? 0) <= hozir);
@@ -212,8 +224,12 @@ export class AIZanjir {
           // Bu xato provayderga emas, so'rovga tegishli bo'lishi mumkin: hammasi rad etsa, cheksiz aylanmaymiz.
           if (++sorovXato >= bor.length * 2) throw e;
         }
-        const soniya = e.kutish || (e.tur === "limit" ? Math.min(900, 30 * 2 ** (ketma - 1)) : Math.min(300, 5 * 3 ** (ketma - 1)));
+        // Boshqa bo'sh model bor bo'lsa, band modelga shoshilib qaytilmaydi: har qaytish vaqt yo'qotadi.
+        const boshqa = bor.some((b) => b.id !== p.id && (this.dam.get(b.id)?.gacha ?? 0) <= Date.now());
+        const soniya = e.kutish || (e.tur === "limit" ? Math.min(900, 30 * 2 ** (ketma - 1)) : Math.min(300, (boshqa ? 60 : 5) * 3 ** (ketma - 1)));
         this.dam.set(p.id, { gacha: doimiy ? Infinity : Date.now() + soniya * 1000, ketma });
+        // Kalit yaroqsiz bo'lsa, shu provayderning boshqa modellarini sinash befoyda
+        if (e.tur === "kalit") for (const b of bor) if (b.tur === p.tur && b.kalit === p.kalit) this.dam.set(b.id, { gacha: Infinity, ketma });
         xatolar.set(p.id, `${nom}: ${e.message}`);
         hodisa({ tur: "almashdi", matn: `${nom}: ${e.message}` });
       }
@@ -221,9 +237,15 @@ export class AIZanjir {
   }
 }
 
+/** Har bir modelni alohida sinaydi. Birortasi ishlasa, kalit yaroqli. */
 export async function sinab(p: Provayder): Promise<string> {
-  const j = await bitta(p, { tizim: "Qisqa javob ber.", matn: "Faqat “tayyor” so'zini yoz.", signal: new AbortController().signal });
-  return j.matn.trim().slice(0, 60);
+  const v = await Promise.all(yoyish(p).map(async (b) => {
+    try { await bitta(b, { tizim: "Qisqa javob ber.", matn: "Faqat “tayyor” so'zini yoz.", signal: AbortSignal.timeout(40_000) }); return { ok: true, matn: `${b.model}: ishlayapti` }; }
+    catch (e) { return { ok: false, matn: `${b.model}: ${e instanceof ToxtatildiXato ? "javob bermadi" : (e as Error).message.slice(0, 120)}` }; }
+  }));
+  const matn = v.map((x) => x.matn).join("\n");
+  if (!v.some((x) => x.ok)) throw new Error(matn || "model yozilmagan");
+  return matn;
 }
 
 export async function modellar(p: Provayder): Promise<string[]> {

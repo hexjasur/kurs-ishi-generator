@@ -105,3 +105,5 @@ aside .xato > span { color: var(--xato); font-weight: 700; }
   .paragraf > input { grid-column: 2; }
   .paragraf > button { grid-column: 3; grid-row: 1; }
 }
+.xabar { white-space: pre-line; overflow-wrap: anywhere; margin: .6rem 0 0; }
+.prov .qator select { width: auto; }

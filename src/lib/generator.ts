@@ -157,7 +157,7 @@ function bolimSorovi(i: Ish, b: Bolim, bet: number, izoh: string): string {
   const vazifa = b.tur === "kirish" ? "Kirish qismini yoz. Tarkibi va tartibi qoidadagidek. Boblar mazmuni yuqoridagi qisqacha bayonlarga mos bo'lsin."
     : b.tur === "xulosa" ? "Xulosa qismini yoz. Faqat ishda haqiqatan bor natijalarga tayan."
     : b.tur === "ilova" ? `Ilovani yoz: ${b.vazifa}`
-    : `${b.raqam}-paragrafni yoz: "${b.sarlavha}".\nMazmuni: ${b.vazifa}`;
+    : `${b.raqam}-paragrafni yoz: "${b.sarlavha}".\nMazmuni: ${b.vazifa}\nBu kirish emas: dolzarblik, obyekt, predmet, maqsad, vazifalar va ishning tuzilishi haqida yozma. Birinchi gapdanoq mazmunga o't. Matnni 2-5 ta "###" sarlavhaga bo'l, oxirida umumiy xulosa yozma.`;
   return [
     malumotMatni(i.malumot),
     `\nIsh rejasi:\n${rejaMatni(i)}`,

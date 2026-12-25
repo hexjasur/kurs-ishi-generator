@@ -29,7 +29,7 @@ Kichik amaliy loyiha (masalan, bitta o'yin yoki dastur yaratish) uchun 2 bob yet
 - Iqtisodiyot va ijtimoiy fanlar: tushunchalar, tasnif jadvallari, taqqoslash, amaliy misol. Statistik raqam faqat berilgan manbadan olinadi.
 - Gumanitar fanlar: manbalar tahlili, turli qarashlar, misollar.
 
-## Kirish tarkibi (shu tartibda, har biri qalin yozuv bilan boshlanadi)
+## Kirish tarkibi (faqat Kirish bo'limida, paragraflarda takrorlanmaydi; shu tartibda, har biri qalin yozuv bilan boshlanadi)
 **Mavzuning dolzarbligi.** 2-3 abzats, mavzuga xos sabablar bilan.
 **Tadqiqotning obyekti.** **Tadqiqotning predmeti.** **Tadqiqotning maqsadi.**
 **Tadqiqotning vazifalari:** 4-6 bandli ro'yxat, boblarga mos.

@@ -27,16 +27,17 @@ export function bolimElementlari(b: Bolim, ish: Pick<Ish, "rasmlar">, s: Sanoq):
   const e: Element[] = [];
   const raqam = (tur: "jadval" | "listing" | "rasm") => `${s.bob}${++s[tur]}-${tur}`;
   const rasmYozuv = (nom: string) => e.push({ t: "yozuv", joy: "rasm", v: `${raqam("rasm")}. ${tutuq(nom)}` });
+  // AI bo'lim nomini matn boshida takrorlab qo'ysa ("Xulosa", "Ilova: ..."), tashlab yuboriladi.
+  const toza = (v: string) => tutuq(v).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/^\d+/, "");
+  const ortiqcha = (v: string) => toza(v) === toza(b.sarlavha) || (b.tur === "ilova" && /^\s*ilova\b/i.test(v) && v.length < 250);
   for (const x of tahlil(b.matn)) {
     switch (x.t) {
       case "sarlavha": {
-        // AI bo'lim nomini matn boshida takrorlab qo'ysa, tashlab yuboriladi.
-        const toza = (v: string) => tutuq(v).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/^\d+/, "");
-        if (!e.length && toza(oddiyMatn(x.v)) === toza(b.sarlavha)) break;
+        if (!e.length && ortiqcha(oddiyMatn(x.v))) break;
         e.push({ t: "h3", v: x.v });
         break;
       }
-      case "abzats": e.push({ t: "abzats", v: x.v }); break;
+      case "abzats": if (e.length || !ortiqcha(oddiyMatn(x.v))) e.push({ t: "abzats", v: x.v }); break;
       case "royxat": e.push(x); break;
       case "formula": e.push(x); break;
       case "jadval":

@@ -30,6 +30,8 @@ export const ombor = {
       if (i.holat === "yozilmoqda") i.holat = "toxtagan";
       for (const b of i.bolimlar) if (b.holat === "yozilmoqda") b.holat = "kutmoqda";
     }
+    // Eski standart: bitta modelga tayanish. U band bo'lsa, ish to'xtab qolardi.
+    for (const p of s?.provayderlar ?? []) if (p.tur === "gemini" && p.model === "gemini-flash-latest") p.model = PROVAYDER.gemini.model;
     xabar({ ishlar: ishlar.sort((a, b) => b.yaratilgan - a.yaratilgan), sozlama: { ...ASL, ...s }, tayyor: true });
     navigator.storage?.persist?.().catch(() => {});
   },

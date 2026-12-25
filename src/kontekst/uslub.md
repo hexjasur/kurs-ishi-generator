@@ -5,7 +5,7 @@
 - Umumiy gap o'rniga aniq fakt, formula, misol yoki son keltir.
 
 ## Yozilmaydigan iboralar
-"Shuni alohida ta'kidlash joizki", "Bugungi kunda", "Bugungi tez rivojlanayotgan dunyoda", "Ma'lumki", "muhim rol o'ynaydi", "katta ahamiyatga ega", "keng imkoniyatlar yaratadi", "o'z navbatida", "Xulosa qilib aytganda" (matn o'rtasida).
+"Shuni alohida ta'kidlash joizki", "Bugungi kunda", "Bugungi tez rivojlanayotgan dunyoda", "Ma'lumki", "muhim rol o'ynaydi", "katta ahamiyatga ega", "muhim ahamiyat kasb etadi", "tubdan o'zgartirdi", "keng imkoniyatlar yaratadi", "o'z navbatida", "Xulosa qilib aytganda" (matn o'rtasida).
 "Ushbu" va "mazkur" o'rniga ko'pincha "bu" yetadi. "Amalga oshirildi" o'rniga aniq fe'l ishlat.
 Paragraf oxirida aytilgan fikrni qayta xulosalama. Nutqiy savol berib, o'zing javob berma.
 

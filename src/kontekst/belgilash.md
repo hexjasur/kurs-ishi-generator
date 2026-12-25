@@ -14,8 +14,8 @@ Listing: Funksiyani hisoblash
 restart;
 ```
 - Raqam qo'yma: jadval, listing va rasm raqamlarini dastur qo'yadi. Matnda "quyidagi jadvalda", "yuqoridagi listingda" deb yoz.
-- Ishga tushadigan Python kodi: ```python ishga. Dastur uni haqiqatan bajaradi, natijasini va izohini kod ostiga o'zi qo'yadi. Shart: kod mustaqil, internet, fayl, input() va cheksiz sikl yo'q, natija print bilan chiqadi, faqat standart kutubxona, numpy, scipy, sympy, pandas, matplotlib. Satr 85 belgidan oshmasin. Bunday kodning natijasini o'zing yozma va taxmin qilma.
-- Boshqa tildagi kod (Maple, C#, MATLAB...) bajarilmaydi. "Dastur quyidagi natijani berdi" dema; matematik jihatdan kutiladigan javobni "kutiladigan natija" deb yoz.
+- Python kodi: ```python. Dastur uni haqiqatan bajaradi, natijasini va izohini kod ostiga o'zi qo'yadi. Shart: kod mustaqil, internet, fayl, input() va cheksiz sikl yo'q, natija print bilan chiqadi, faqat standart kutubxona, numpy, scipy, sympy, pandas, matplotlib. Satr 85 belgidan oshmasin. Bunday kodning natijasini o'zing yozma va taxmin qilma.
+- Boshqa tildagi kod (Maple, C#, MATLAB...) bajarilmaydi. Mavzu shunday tilda bo'lsa, asosiy kod o'sha tilda yoziladi, Python faqat natijani tekshirish yoki grafik uchun kerak bo'lganda, matnda "Python'da tekshiramiz" deb ochiq aytiladi. "Dastur quyidagi natijani berdi" dema; matematik jihatdan kutiladigan javobni "kutiladigan natija" deb yoz.
 - Grafik: nuqtalarni o'zing hisoblama, ifodani ber, dastur chizadi:
 ```grafik
 {"nom": "So'nuvchi tebranish", "x": "t, s", "y": "y(t)", "oraliq": [0, 10], "chiziqlar": [{"nomi": "y(t)", "ifoda": "exp(-0.3*x)*cos(2*x)"}]}

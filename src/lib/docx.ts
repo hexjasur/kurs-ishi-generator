@@ -131,7 +131,7 @@ export async function docxYasa(ish: Ish, rasmYukla: (manba: string) => Promise<R
       case "h3": x += abz("Heading3", ichki(e.v, f.olcham)); break;
       case "abzats": {
         const davomi = /^(bu yerda|bunda|bu erda)\b/i.test(e.v[0]?.v ?? "");
-        x += abz("Normal", ichki(e.v, f.olcham), davomi ? '<w:ind w:firstLine="0"/>' : "");
+        x += abz("Normal", ichki(e.v, f.olcham), davomi ? '<w:ind w:firstLine="0"/>' : e.v[0]?.v === "Dastur natijasi:" ? "<w:keepNext/>" : "");
         break;
       }
       case "royxat":

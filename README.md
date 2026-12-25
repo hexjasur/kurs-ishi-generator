@@ -41,6 +41,8 @@ Manzil: http://localhost:5173. Ishlayotganda qora oynani yopmang.
 | Claude API | [platform.claude.com](https://platform.claude.com) | Alohida to'lanadi, claude.ai obunasi bu yerga o'tmaydi |
 | Boshqa | Xizmatning o'z sayti | Groq, DeepSeek, Ollama va hokazo |
 
+Model maydonida vergul bilan bir nechta model turadi: biri band yoki limiti tugagan bo'lsa, ilova keyingisiga o'tadi. Bepul Gemini kalitida Pro modellari ochiq emas.
+
 Kamida ikkita kalit kiriting, shunda limit tugaganda yozish to'xtamaydi. Yaxshiroq sifat kerak bo'lsa, "Modellar ro'yxati" tugmasi bilan kuchliroq modelni tanlang.
 
 Kalitlar faqat brauzeringizda turadi. Zaxira faylga ham, bu repozitoriyga ham tushmaydi.

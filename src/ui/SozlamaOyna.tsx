@@ -60,15 +60,20 @@ function Prov({ p, tartib, ozgar, yuqori, past }: { p: Provayder; tartib: number
       <p className="xira">{t.izoh} {t.kalitJoyi && <a href={t.kalitJoyi} target="_blank" rel="noreferrer">Kalit olish</a>}</p>
       <div className="tur2">
         <Maydon nom="API kalit"><input type="password" autoComplete="off" name={"kalit-" + p.tur} value={p.kalit} onChange={(e) => ozgar({ kalit: e.target.value.trim() })} /></Maydon>
-        <Maydon nom="Model"><input name={"model-" + p.tur} list={"m-" + p.id} value={p.model} onChange={(e) => ozgar({ model: e.target.value.trim() })} /></Maydon>
-        <datalist id={"m-" + p.id}>{royxat.map((m) => <option key={m} value={m} />)}</datalist>
+        <Maydon nom="Model" izoh="Vergul bilan bir nechta yozsa bo'ladi: biri band bo'lsa, keyingisi ishlaydi."><input name={"model-" + p.tur} value={p.model} onChange={(e) => ozgar({ model: e.target.value.trimStart() })} /></Maydon>
       </div>
       {p.tur === "moslashuvchan" && <Maydon nom="Manzil (base URL)"><input value={p.manzil} placeholder="https://api.groq.com/openai/v1" onChange={(e) => ozgar({ manzil: e.target.value.trim() })} /></Maydon>}
       <div className="qator">
-        <button className="tugma" onClick={() => void bajar("Tekshirilmoqda…", async () => `Ishlayapti. Javob: ${await sinab(p)}`)}>Tekshirish</button>
-        <button className="tugma" onClick={() => void bajar("Yuklanmoqda…", async () => { const m = await modellar(p); sr(m); return `${m.length} ta model topildi. Model maydonini bosib tanlang.`; })}>Modellar ro'yxati</button>
-        <span role="status">{xabar}</span>
+        <button className="tugma" onClick={() => void bajar("Tekshirilmoqda…", () => sinab(p))}>Tekshirish</button>
+        <button className="tugma" onClick={() => void bajar("Yuklanmoqda…", async () => { const m = await modellar(p); sr(m); return `${m.length} ta model topildi. Ro'yxatdan qo'shing.`; })}>Modellar ro'yxati</button>
+        {royxat.length > 0 && (
+          <select aria-label="Model qo'shish" value="" onChange={(e) => ozgar({ model: [...p.model.split(",").map((x) => x.trim()).filter((x) => x && x !== e.target.value), e.target.value].join(", ") })}>
+            <option value="">Model qo'shish…</option>
+            {royxat.map((m) => <option key={m}>{m}</option>)}
+          </select>
+        )}
       </div>
+      {xabar && <p role="status" className="xabar">{xabar}</p>}
     </fieldset>
   );
 }

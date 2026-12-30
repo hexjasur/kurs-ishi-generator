@@ -1,4 +1,8 @@
+import type { Til } from "./til";
+
 export interface Malumot {
+  /** Ish yoziladigan til. Eski yozuvlarda yo'q: o'zbekcha. */
+  til?: Til;
   mavzu: string;
   fan: string;
   talaba: string;
@@ -46,6 +50,12 @@ export interface Manba { id: string; matn: string; havola: string; tur: "topilga
 
 export interface Natija { chiqish: string; rasmlar: string[]; xato: string; izoh: string }
 
+/** Bo'limning oldingi varianti. */
+export interface Versiya { vaqt: number; sabab: string; matn: string; qisqacha: string; natijalar: Record<string, Natija> }
+
+/** O'qituvchi izohidan kelib chiqqan, hali bajarilmagan topshiriq. */
+export interface Tuzatish { bid: string; topshiriq: string }
+
 export type BolimTuri = "kirish" | "paragraf" | "xulosa" | "ilova";
 export type BolimHolati = "kutmoqda" | "yozilmoqda" | "tayyor" | "xato";
 
@@ -65,6 +75,7 @@ export interface Bolim {
   xato: string;
   /** Kod matni -> ishga tushirish natijasi */
   natijalar: Record<string, Natija>;
+  tarix?: Versiya[];
 }
 
 export type IshHolati = "reja-kutmoqda" | "reja-tayyor" | "yozilmoqda" | "toxtagan" | "tayyor";
@@ -83,6 +94,9 @@ export interface Ish {
   tokenKirish: number;
   tokenChiqish: number;
   jurnal: { vaqt: number; matn: string }[];
+  tuzatishlar?: Tuzatish[];
+  /** AI izohlarning qaysi qismini bajara olmasligini tushuntiradi. */
+  tuzatishEslatma?: string;
 }
 
 export type ProvayderTuri = "claude" | "gemini" | "openrouter" | "moslashuvchan";
@@ -93,6 +107,9 @@ export interface Provayder {
   model: string;
   manzil: string;
   yoqilgan: boolean;
+  /** 1 million token narxi, dollarda. Smeta uchun; bo'sh bo'lsa narx ko'rsatilmaydi. */
+  narxKirish?: number;
+  narxChiqish?: number;
 }
 
 export interface Sozlama {

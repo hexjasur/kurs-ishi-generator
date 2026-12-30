@@ -5,6 +5,8 @@ import { omml } from "./omml";
 import type { Ish } from "./turlar";
 import type { Ichki } from "./tahlil";
 import { tutuq } from "./tahlil";
+import { TIL } from "./til";
+import { titulQatorlari } from "./titul";
 import { betHisob, HOSHIYA, hujjat, QOGOZ, type Element } from "./hujjat";
 import { GRAFIK_BOY, GRAFIK_EN } from "./grafik";
 
@@ -93,26 +95,16 @@ export async function docxYasa(ish: Ish, rasmYukla: (manba: string) => Promise<R
     abz("Titul", run(v, s), `<w:spacing w:before="${tw(oldin)}" w:after="${tw(keyin)}"/>`);
   let x = "";
   if (f.titul) {
-  if (f.gerb && gerb) x += abz("Titul", rasmXml(gerb, 400, 110));
-  x += t("O‘ZBEKISTON RESPUBLIKASI OLIY TA’LIM, FAN VA INNOVATSIYALAR VAZIRLIGI", { q: true }, 6);
-  if (m.universitet) x += t(tutuq(m.universitet).toUpperCase(), { q: true });
-  if (m.fakultet) x += t(`${tutuq(m.fakultet).replace(/\s*fakulteti$/i, "").toUpperCase()} FAKULTETI`, { q: true });
-  if (m.kafedra) x += t(`${tutuq(m.kafedra).replace(/\s*kafedrasi$/i, "").toUpperCase()} KAFEDRASI`, { q: true });
-  if (m.yonalish) x += t(`${tutuq(m.yonalish).replace(/\s*yo[‘']?nalishi$/i, "")} yo‘nalishi`);
-  if (m.guruh) x += t(`${m.guruh.replace(/[\s-]*guruh.*$/i, "")}-guruh talabasi`);
-  x += t(tutuq(m.talaba).toUpperCase(), { q: true });
-  x += t(`ning “${tutuq(m.fan)}” fanidan tayyorlagan`, {}, 0, 16);
-  x += t("KURS ISHI", { q: true, olcham: 36 }, 0, 14);
-  x += t(`Mavzu: “${tutuq(m.mavzu)}”`, { q: true, olcham: 16 }, 0, 34);
-  const imzo = '<w:ind w:left="2300"/><w:jc w:val="left"/>';
-  x += abz("Titul", run(`Bajardi: __________ ${tutuq(m.talaba)}`), imzo);
-  x += abz("Titul", run(`Qabul qildi: __________ ${tutuq(m.oqituvchi)}`), imzo);
-  x += t(`${tutuq(m.shahar)} – ${m.yil}`, { q: true }, f.gerb && gerb ? 110 : 190, 0);
+    if (f.gerb && gerb) x += abz("Titul", rasmXml(gerb, 400, 110));
+    for (const q of titulQatorlari(m)) {
+      if (q.imzo) x += abz("Titul", run(q.v), '<w:ind w:left="2300"/><w:jc w:val="left"/>');
+      else x += t(q.v, { q: q.q, olcham: q.olcham }, q.oxirgi ? (f.gerb && gerb ? 110 : 190) : (q.oldin ?? 0), q.oxirgi ? 0 : (q.keyin ?? 6));
+    }
   }
   const oldBet = f.titul ? 2 : 1; // asosiy matndan oldingi betlar
 
   // --- Mundarija: maydon (field), Word o'zi aniq betlarni qo'yadi; ichida taxminiy betlar turadi ---
-  x += abz("MundarijaNomi", run("MUNDARIJA"));
+  x += abz("MundarijaNomi", run(TIL[m.til ?? "uz"].mundarija.toUpperCase()));
   const sarlavhalar = el.filter((e): e is Extract<Element, { t: "h1" | "h2" }> => e.t === "h1" || e.t === "h2");
   sarlavhalar.forEach((s, i) => {
     const bosh = i ? "" : '<w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-2" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>';
@@ -134,8 +126,8 @@ export async function docxYasa(ish: Ish, rasmYukla: (manba: string) => Promise<R
       case "h2": x += abz("Heading2", xatchop(e.v)); break;
       case "h3": x += abz("Heading3", ichki(e.v, f.olcham)); break;
       case "abzats": {
-        const davomi = /^(bu yerda|bunda|bu erda)\b/i.test(e.v[0]?.v ?? "");
-        x += abz("Normal", ichki(e.v, f.olcham), davomi ? '<w:ind w:firstLine="0"/>' : e.v[0]?.v === "Dastur natijasi:" ? "<w:keepNext/>" : "");
+        const davomi = /^(bu yerda|bunda|bu erda|где|where)(?!\p{L})/iu.test(e.v[0]?.v ?? "");
+        x += abz("Normal", ichki(e.v, f.olcham), davomi ? '<w:ind w:firstLine="0"/>' : e.v[0]?.v === TIL[m.til ?? "uz"].natija ? "<w:keepNext/>" : "");
         break;
       }
       case "royxat":
@@ -167,7 +159,7 @@ export async function docxYasa(ish: Ish, rasmYukla: (manba: string) => Promise<R
   const nol = '<w:ind w:left="0" w:firstLine="0"/>';
   const KB = '<w:b/><w:color w:val="000000"/>';
   const tabl = `<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${tw(en)}"/></w:tabs>`;
-  const styles = `${BOSH}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${esc(f.shrift)}" w:hAnsi="${esc(f.shrift)}" w:cs="${esc(f.shrift)}" w:eastAsia="${esc(f.shrift)}"/><w:sz w:val="${f.olcham * 2}"/><w:szCs w:val="${f.olcham * 2}"/><w:lang w:val="uz-Latn-UZ"/></w:rPr></w:rPrDefault></w:docDefaults>` +
+  const styles = `${BOSH}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${esc(f.shrift)}" w:hAnsi="${esc(f.shrift)}" w:cs="${esc(f.shrift)}" w:eastAsia="${esc(f.shrift)}"/><w:sz w:val="${f.olcham * 2}"/><w:szCs w:val="${f.olcham * 2}"/><w:lang w:val="${{ uz: "uz-Latn-UZ", ru: "ru-RU", en: "en-US" }[m.til ?? "uz"]}"/></w:rPr></w:rPrDefault></w:docDefaults>` +
     uslub("Normal", "Normal", `${sp(0, 0)}<w:ind w:firstLine="709"/><w:jc w:val="both"/>`) +
     uslub("Heading1", "heading 1", `<w:keepNext/><w:pageBreakBefore/>${sp(0, 12)}${nol}<w:jc w:val="center"/><w:outlineLvl w:val="0"/>`, KB) +
     uslub("Heading2", "heading 2", `<w:keepNext/>${sp(12, 8)}${nol}<w:jc w:val="center"/><w:outlineLvl w:val="1"/>`, KB) +
@@ -195,7 +187,7 @@ export async function docxYasa(ish: Ish, rasmYukla: (manba: string) => Promise<R
   const qosh = (nom: string, v: string | Uint8Array) => z.file(nom, v, { createFolders: false });
   qosh("[Content_Types].xml", `${BOSH}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/>${[["document", "document.main"], ["styles", "styles"], ["numbering", "numbering"], ["settings", "settings"], ["footer1", "footer"]].map(([n, c]) => `<Override PartName="/word/${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${c}+xml"/>`).join("")}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`);
   qosh("_rels/.rels", `${BOSH}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="${REL}/officeDocument" Target="word/document.xml"/><Relationship Id="r2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`);
-  qosh("docProps/core.xml", `${BOSH}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc(tutuq(m.mavzu))}</dc:title><dc:creator>${esc(tutuq(m.talaba))}</dc:creator></cp:coreProperties>`);
+  qosh("docProps/core.xml", `${BOSH}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc(tutuq(m.mavzu, m.til))}</dc:title><dc:creator>${esc(tutuq(m.talaba, m.til))}</dc:creator></cp:coreProperties>`);
   qosh("word/document.xml", document);
   qosh("word/styles.xml", styles);
   qosh("word/numbering.xml", numbering);

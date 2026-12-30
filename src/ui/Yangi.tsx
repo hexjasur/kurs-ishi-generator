@@ -3,10 +3,12 @@ import { MAX_BET, MIN_BET, yangiIsh } from "../lib/generator";
 import { ombor } from "../lib/ombor";
 import type { Format, Malumot } from "../lib/turlar";
 import { Maydon, ot, useOmbor } from "./umumiy";
+import { Smeta } from "./Smeta";
+import { TIL, type Til } from "../lib/til";
 
 const ASL: Malumot = {
   mavzu: "", fan: "", talaba: "", guruh: "", universitet: "Qarshi davlat universiteti", fakultet: "Fizika-matematika", kafedra: "Amaliy matematika", yonalish: "", oqituvchi: "",
-  shahar: "Qarshi", yil: String(new Date().getFullYear()), dastur: "", talablar: "", tayyorReja: "", manbalar: "", bet: 40, avto: false,
+  shahar: "Qarshi", yil: String(new Date().getFullYear()), dastur: "", talablar: "", tayyorReja: "", manbalar: "", bet: 40, avto: false, til: "uz",
   format: { shrift: "Times New Roman", olcham: 14, interval: 1.5, qogoz: "A4", hoshiya: "muqova", titul: false, gerb: true },
 };
 
@@ -26,7 +28,7 @@ export function Yangi() {
   async function yubor(e: React.FormEvent) {
     e.preventDefault();
     // Mavzuga tegishli bo'lmagan maydonlar keyingi safar uchun eslab qolinadi.
-    const { mavzu: _m, dastur: _d, talablar: _t, tayyorReja: _r, manbalar: _n, ...eslab } = m;
+    const { mavzu: _m, til: _til, dastur: _d, talablar: _t, tayyorReja: _r, manbalar: _n, ...eslab } = m;
     await ombor.sozla({ oxirgiMalumot: eslab });
     ot("/ish/" + (await yangiIsh({ ...m, mavzu: m.mavzu.trim().replace(/^["“]|["”]$/g, "") })));
   }
@@ -40,6 +42,9 @@ export function Yangi() {
           <Maydon nom="Fan nomi">{matn("fan", { required: true, placeholder: "Kompyuterli matematik tizimlar" })}</Maydon>
           <Maydon nom="Dastur yoki til" izoh="Bo'sh qolsa, AI mavzuga qarab tanlaydi.">{matn("dastur", { placeholder: "Maple va Python" })}</Maydon>
         </div>
+        <Maydon nom="Ish tili" izoh="Kurs ishining matni, sarlavhalari va titul varag'i shu tilda bo'ladi.">
+          <select name="til" value={m.til ?? "uz"} onChange={(e) => qoy({ til: e.target.value as Til })}>{Object.entries(TIL).map(([k, t]) => <option key={k} value={k}>{t.nomi}</option>)}</select>
+        </Maydon>
         <Maydon nom={`Hajmi: ${m.bet} bet`}>
           <input type="range" name="bet" min={MIN_BET} max={MAX_BET} value={m.bet} onChange={(e) => qoy({ bet: +e.target.value })} />
         </Maydon>
@@ -76,6 +81,7 @@ export function Yangi() {
           </div>
         </details>
         <label className="belgilash"><input type="checkbox" name="avto" checked={m.avto} onChange={(e) => qoy({ avto: e.target.checked })} /> Rejani so'ramasdan, darhol oxirigacha yozsin</label>
+        <Smeta bet={m.bet} />
         <button className="tugma asosiy katta">Reja tuzish</button>
       </form>
     </main>

@@ -9,10 +9,10 @@ export class AIXato extends Error {
 }
 export class ToxtatildiXato extends Error { constructor() { super("To'xtatildi"); this.name = "ToxtatildiXato"; } }
 
-export const PROVAYDER: Record<ProvayderTuri, { nomi: string; manzil: string; model: string; kalitJoyi: string; izoh: string }> = {
+export const PROVAYDER: Record<ProvayderTuri, { nomi: string; manzil: string; model: string; kalitJoyi: string; izoh: string; narx?: { narxKirish: number; narxChiqish: number } }> = {
   gemini: { nomi: "Google Gemini", manzil: "https://generativelanguage.googleapis.com", model: "gemini-4-hydrogen, gemini-flash-latest, gemini-3.8-flash, gemini-3.6-flash, gemini-flash-lite-latest", kalitJoyi: "https://aistudio.google.com/apikey", izoh: "Gmail hisobi bilan kalit olinadi, limitli bepul rejimi bor." },
-  openrouter: { nomi: "OpenRouter", manzil: "https://openrouter.ai/api/v1", model: "openrouter/free", kalitJoyi: "https://openrouter.ai/settings/keys", izoh: "Bitta kalit bilan ko'p model. “:free” bilan tugagan modellar bepul, lekin kunlik limiti bor." },
-  claude: { nomi: "Claude API", manzil: "https://api.anthropic.com", model: "claude-opus-5-6", kalitJoyi: "https://platform.claude.com/settings/keys", izoh: "Alohida to'lanadi, claude.ai obunasi bu yerda ishlamaydi." },
+  openrouter: { nomi: "OpenRouter", manzil: "https://openrouter.ai/api/v1", model: "openrouter/free", kalitJoyi: "https://openrouter.ai/settings/keys", izoh: "Bitta kalit bilan ko'p model. “:free” bilan tugagan modellar bepul, lekin kunlik limiti bor.", narx: { narxKirish: 0, narxChiqish: 0 } },
+  claude: { nomi: "Claude API", manzil: "https://api.anthropic.com", model: "claude-opus-5-6", kalitJoyi: "https://platform.claude.com/settings/keys", izoh: "Alohida to'lanadi, claude.ai obunasi bu yerda ishlamaydi.", narx: { narxKirish: 4, narxChiqish: 20 } },
   moslashuvchan: { nomi: "Boshqa (OpenAI formatida)", manzil: "", model: "", kalitJoyi: "", izoh: "Groq, DeepSeek, Ollama va OpenAI formatidagi boshqa xizmatlar." },
 };
 

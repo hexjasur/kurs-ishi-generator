@@ -8,7 +8,7 @@ import type { Ish, Provayder, ProvayderTuri, Sozlama } from "./turlar";
 let ochilgan: ReturnType<typeof openDB> | undefined;
 const baza = () => (ochilgan ??= openDB("kurs-ishi", 1, { upgrade(d) { d.createObjectStore("ishlar", { keyPath: "id" }); d.createObjectStore("sozlama"); } }));
 
-const prov = (tur: ProvayderTuri): Provayder => ({ id: tur, tur, kalit: "", model: PROVAYDER[tur].model, manzil: "", yoqilgan: true });
+const prov = (tur: ProvayderTuri): Provayder => ({ id: tur, tur, kalit: "", model: PROVAYDER[tur].model, manzil: "", yoqilgan: true, ...PROVAYDER[tur].narx });
 export const ASL_QOIDA = { tuzilishQoidasi: tuzilish, uslubQoidasi: uslub };
 const ASL: Sozlama = { provayderlar: (["gemini", "openrouter", "claude", "moslashuvchan"] as const).map(prov), ...ASL_QOIDA, kodniIshgaTushir: true, oxirgiMalumot: {} };
 
@@ -32,6 +32,8 @@ export const ombor = {
     }
     // Eski standart: bitta modelga tayanish. U band bo'lsa, ish to'xtab qolardi.
     for (const p of s?.provayderlar ?? []) if (p.tur === "gemini" && p.model === "gemini-flash-latest") p.model = PROVAYDER.gemini.model;
+    // Narx maydoni keyin qo'shilgan: eski sozlamalarga standart qiymat beriladi.
+    for (const p of s?.provayderlar ?? []) if (p.narxKirish === undefined && p.model === PROVAYDER[p.tur].model) Object.assign(p, PROVAYDER[p.tur].narx);
     xabar({ ishlar: ishlar.sort((a, b) => b.yaratilgan - a.yaratilgan), sozlama: { ...ASL, ...s }, tayyor: true });
     navigator.storage?.persist?.().catch(() => {});
   },

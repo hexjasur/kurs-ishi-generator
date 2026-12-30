@@ -47,6 +47,7 @@ export function Bosh() {
           );
         })}
       </ul>
+      {ishlar.length > 0 && <button onClick={() => yuklabBer(JSON.stringify(ishlar), `kurs_ishlari_${new Date().toISOString().slice(0, 10)}.json`, "application/json")}>Hammasini zaxiralash ({ishlar.length})</button>}{" "}
       <label className="tugma">Zaxiradan tiklash<input type="file" accept=".json" hidden onChange={(e) => { void tikla(e.target.files?.[0]); e.target.value = ""; }} /></label>
     </main>
   );

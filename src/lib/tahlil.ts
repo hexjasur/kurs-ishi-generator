@@ -17,7 +17,8 @@ export type Blok =
   | { t: "rasm"; nom: string; id: string };
 
 /** O'zbekcha tutuq belgilarini bir xil qiladi: o‘, g‘ va ma’no. */
-export function tutuq(s: string): string {
+export function tutuq(s: string, til = "uz"): string {
+  if (til !== "uz") return s; // inglizcha "o'clock" yoki "dog's" buzilmasin
   return s
     .replace(/([OoGg])['`‘’ʻʼ´]/g, "$1‘")
     .replace(/(\p{L})['`´ʻʼ](?=\p{L})/gu, "$1’");
@@ -30,13 +31,13 @@ export function qavsTuzat(f: string): string {
   return kam > 0 ? f + "}".repeat(kam) : f;
 }
 
-export function ichkiAjrat(s: string): Ichki[] {
+export function ichkiAjrat(s: string, til = "uz"): Ichki[] {
   const natija: Ichki[] = [];
   // Tartib muhim: avval kod va formula, ularning ichidagi * va ' belgilari matn emas.
   const re = /`([^`]+)`|\$([^$\n]+?)\$|\\\((.+?)\\\)|\*\*(.+?)\*\*|\*([^*\s][^*]*?)\*/g;
   let oxir = 0;
   const matn = (v: string, q?: boolean, k?: boolean) => {
-    if (v) natija.push({ t: "matn", v: tutuq(v), ...(q && { q }), ...(k && { k }) });
+    if (v) natija.push({ t: "matn", v: tutuq(v, til), ...(q && { q }), ...(k && { k }) });
   };
   for (const m of s.matchAll(re)) {
     matn(s.slice(oxir, m.index));
@@ -44,7 +45,7 @@ export function ichkiAjrat(s: string): Ichki[] {
     else if (m[2] !== undefined || m[3] !== undefined) natija.push({ t: "formula", v: qavsTuzat((m[2] ?? m[3]).trim()) });
     else {
       const qalin = m[4] !== undefined;
-      for (const i of ichkiAjrat(m[4] ?? m[5])) {
+      for (const i of ichkiAjrat(m[4] ?? m[5], til)) {
         natija.push(i.t === "matn" ? { ...i, ...(qalin ? { q: true } : { k: true }) } : i);
       }
     }
@@ -74,7 +75,8 @@ function katakAjrat(qator: string): string[] {
 
 const BLOK_BOSHI = /^(#{1,6}\s|```|\$\$|\\\[|\s*[-*•]\s+|\s*\d+[.)]\s+|\||(?:Jadval|Listing|Rasm):|!\[)/;
 
-export function tahlil(manba: string): Blok[] {
+export function tahlil(manba: string, til = "uz"): Blok[] {
+  const ich = (s: string) => ichkiAjrat(s, til);
   const q = manba.replace(/\r/g, "").split("\n");
   const b: Blok[] = [];
   let nom = "";
@@ -105,21 +107,21 @@ export function tahlil(manba: string): Blok[] {
       const [f, qoldiq] = v.split(yop);
       i++;
       if (f.trim()) b.push({ t: "formula", v: qavsTuzat(f.trim()) });
-      if (qoldiq?.trim().length > 1) b.push({ t: "abzats", v: ichkiAjrat(qoldiq.trim()) });
+      if (qoldiq?.trim().length > 1) b.push({ t: "abzats", v: ich(qoldiq.trim()) });
       continue;
     }
-    if ((m = s.match(/^\s*\*{0,2}(Jadval|Listing|Rasm):\*{0,2}\s*(.+?)\*{0,2}\s*$/))) { nom = tutuq(m[2].replace(/`/g, "")); i++; continue; }
+    if ((m = s.match(/^\s*\*{0,2}(Jadval|Listing|Rasm):\*{0,2}\s*(.+?)\*{0,2}\s*$/))) { nom = tutuq(m[2].replace(/`/g, ""), til); i++; continue; }
     if ((m = s.match(/^\s*!\[(.*?)\]\(rasm:([\w-]+)\)\s*$/))) {
-      b.push({ t: "rasm", nom: tutuq(m[1]) || nomOl("Rasm"), id: m[2] }); nom = ""; i++; continue;
+      b.push({ t: "rasm", nom: tutuq(m[1], til) || nomOl("Rasm"), id: m[2] }); nom = ""; i++; continue;
     }
-    if ((m = s.match(/^#{1,6}\s+(.+?)\s*#*$/))) { b.push({ t: "sarlavha", v: ichkiAjrat(m[1].replace(/\*\*/g, "")) }); i++; continue; }
+    if ((m = s.match(/^#{1,6}\s+(.+?)\s*#*$/))) { b.push({ t: "sarlavha", v: ich(m[1].replace(/\*\*/g, "")) }); i++; continue; }
     if (s.trim().startsWith("|") && /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(q[i + 1] ?? "")) {
       const qatorlar = [katakAjrat(s)];
       for (i += 2; i < q.length && q[i].trim().startsWith("|"); i++) qatorlar.push(katakAjrat(q[i]));
       const n = qatorlar[0].length;
       b.push({
         t: "jadval", nom: nomOl("Ma’lumotlar"),
-        v: qatorlar.map((r) => Array.from({ length: n }, (_, k) => ichkiAjrat(r[k] ?? ""))),
+        v: qatorlar.map((r) => Array.from({ length: n }, (_, k) => ich(r[k] ?? ""))),
       });
       continue;
     }
@@ -134,12 +136,12 @@ export function tahlil(manba: string): Blok[] {
         else if (!q[i].trim() && naqsh.test(q[i + 1] ?? "")) i++;
         else break;
       }
-      b.push({ t: "royxat", tartibli, v: v.map(ichkiAjrat) });
+      b.push({ t: "royxat", tartibli, v: v.map(ich) });
       continue;
     }
     let abz = s.trim();
     for (i++; i < q.length && q[i].trim() && !BLOK_BOSHI.test(q[i]); i++) abz += " " + q[i].trim();
-    if (!/^(-{3,}|\*{3,})$/.test(abz)) b.push({ t: "abzats", v: ichkiAjrat(abz) });
+    if (!/^(-{3,}|\*{3,})$/.test(abz)) b.push({ t: "abzats", v: ich(abz) });
   }
   return b;
 }

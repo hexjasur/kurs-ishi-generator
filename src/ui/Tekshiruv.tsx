@@ -22,15 +22,15 @@ export function Hisobot({ ish, och }: { ish: Ish; och: (id: string) => void }) {
 
 export function Izohlar({ ish, band }: { ish: Ish; band: boolean }) {
   const [izoh, si] = useState("");
-  const t = ish.tuzatishlar ?? [];
+  const t = ish.tuzatishlar ?? [], kim = ish.malumot.tur === "bmi" ? "Ilmiy rahbar" : "O'qituvchi";
   const ozgar = (bid: string, topshiriq: string | null) => void ombor.saqla(ish.id, (i) => ({
     ...i, tuzatishlar: i.tuzatishlar?.flatMap((x) => (x.bid !== bid ? [x] : topshiriq === null ? [] : [{ bid, topshiriq }])),
   }));
   return (
     <div>
-      <h2>O'qituvchi izohlari bo'yicha tuzatish</h2>
+      <h2>{kim} izohlari bo'yicha tuzatish</h2>
       <p className="xira">Izohlarni yozing. AI avval qaysi bo'limda nima qilishini ko'rsatadi, siz tasdiqlagandan keyingina matn o'zgaradi. Eski variant bo'lim tarixida qoladi.</p>
-      <textarea aria-label="O'qituvchi izohlari" rows={5} value={izoh} onChange={(e) => si(e.target.value)} placeholder={"Masalan:\n1. Ikkinchi bobda amaliy misol kam.\n2. Xulosada natijalar aniq yozilmagan."} />
+      <textarea aria-label={`${kim} izohlari`} rows={5} value={izoh} onChange={(e) => si(e.target.value)} placeholder={"Masalan:\n1. Ikkinchi bobda amaliy misol kam.\n2. Xulosada natijalar aniq yozilmagan."} />
       <button className="tugma" disabled={band || !izoh.trim() || !ish.bolimlar.some((b) => b.matn)} onClick={() => void izohTahlil(ish.id, izoh)}>Izohlarni tahlil qilish</button>
       {ish.tuzatishEslatma && <p className="ogoh">{ish.tuzatishEslatma}</p>}
       {t.length > 0 && (

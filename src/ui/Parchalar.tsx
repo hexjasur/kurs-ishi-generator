@@ -1,7 +1,7 @@
 // Bo'limni parchalab ko'rsatadi: bittasini tanlab, faqat shuni qayta yozdirish mumkin.
 import { useMemo, useState } from "react";
 import { parchaYoz } from "../lib/generator";
-import { bolimElementlari } from "../lib/hujjat";
+import { bolimElementlari, yangiSanoq } from "../lib/hujjat";
 import { parchalar } from "../lib/tahrir";
 import type { Bolim, Ish } from "../lib/turlar";
 import { Korinish } from "./Korinish";
@@ -11,7 +11,7 @@ export function Parchalar({ ish, b, band }: { ish: Ish; b: Bolim; band: boolean 
   const [izoh, si] = useState("");
   const v = useMemo(() => {
     // Jadval va listing raqamlari parchalar bo'ylab davom etadi.
-    const sanoq = { bob: b.bob ? `${b.bob}.` : "", jadval: 0, listing: 0, rasm: 0 };
+    const sanoq = yangiSanoq(b.bob ? `${b.bob}.` : "");
     return parchalar(b.matn).map((matn) => ({ matn, el: bolimElementlari({ ...b, sarlavha: "", matn }, ish, sanoq) }));
   }, [b, ish.rasmlar]);
   return (

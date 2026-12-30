@@ -1,12 +1,14 @@
 // Tayyor ish ustidagi amallar: parchalar, havolalarni qayta raqamlash, bo'lim tarixi, tekshiruv va smeta.
-import { bolimBeti, jamiBet } from "./hujjat";
-import { tahlil } from "./tahlil";
+import { bolimBeti, hujjat, jamiBet } from "./hujjat";
+import { oddiyMatn, tahlil } from "./tahlil";
+import { TIL_BMI } from "./til";
+import { ishTuri, TUR, type IshTuri } from "./turi";
 import type { Bolim, Ish, Versiya } from "./turlar";
 
-export const MIN_BET = 35, MAX_BET = 50, MIN_MANBA = 20;
+export const MIN_BET = TUR.kurs.minBet, MAX_BET = TUR.kurs.maxBet, MIN_MANBA = TUR.kurs.minManba;
 /** Kichik hajmli (namuna) ishlarga talab ham mos kamayadi. */
-export const kerakManba = (bet: number) => (bet < MIN_BET ? 8 : MIN_MANBA);
-export const chegara = (bet: number): [number, number] => (bet < MIN_BET ? [Math.round(bet * 0.75), Math.round(bet * 1.35)] : [MIN_BET, MAX_BET]);
+export const kerakManba = (bet: number, tur: IshTuri = "kurs") => (bet < TUR[tur].minBet ? 8 : TUR[tur].minManba);
+export const chegara = (bet: number, tur: IshTuri = "kurs"): [number, number] => (bet < TUR[tur].minBet ? [Math.round(bet * 0.75), Math.round(bet * 1.35)] : [TUR[tur].minBet, TUR[tur].maxBet]);
 
 /** Matnni bo'sh qatorlar bo'yicha parchalarga bo'ladi. Kod va formula bloki, hamda sarlavha-yozuv o'z davomidan ajralmaydi. */
 export function parchalar(matn: string): string[] {
@@ -79,6 +81,40 @@ export function tiklash(b: Bolim, n: number): Bolim {
   return { ...b, matn: v.matn, qisqacha: v.qisqacha, natijalar: v.natijalar, tarix, qoralama: "", holat: "tayyor", xato: "" };
 }
 
+export interface Joy { bolim: Bolim; nom: string; izoh: string; manba: string }
+/** Hali rasm qo'yilmagan skrinshot joylari. */
+export const skrinshotJoylari = (ish: Ish): Joy[] =>
+  ish.bolimlar.flatMap((bolim) => tahlil(bolim.matn, ish.malumot.til).flatMap((x) => (x.t === "joy" ? [{ bolim, nom: x.nom, izoh: x.izoh, manba: x.manba }] : [])));
+
+/** Skrinshot joyini rasm bilan almashtiradi. rasmId bo'lmasa, joy o'chiriladi. */
+export function joyToldir(matn: string, manba: string, rasm?: { id: string; nom: string }): string {
+  const n = matn.split("\n"), k = n.findIndex((q) => q.replace(/\r$/, "") === manba);
+  if (k < 0) return matn;
+  if (rasm) n[k] = `![${rasm.nom.replace(/[[\]]/g, "")}](rasm:${rasm.id})`; else n.splice(k, 1);
+  return n.join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
+/** BMI'ga xos tekshiruvlar: tuzilish, skrinshot joylari, rasm va jadvallarga matnda ishora. */
+function bmiHisobot(ish: Ish, q: (holat: Bandi["holat"], matn: string, bolim?: string) => void) {
+  const m = ish.malumot, boblar = ish.reja?.boblar.length ?? 0;
+  if (boblar && boblar !== 3) q("ogoh", `Boblar soni ${boblar} ta, odatda 3 ta bo'ladi.`);
+  const kirish = ish.bolimlar.find((b) => b.tur === "kirish");
+  if (kirish?.matn && (m.til ?? "uz") === "uz") {
+    const kichik = kirish.matn.toLowerCase();
+    const yoq = ([["dolzarb", "dolzarbligi"], ["o.?rganilganlik", "o'rganilganlik darajasi"], ["obyekt", "obyekti"], ["predmet", "predmeti"], ["vazifa", "maqsad va vazifalari"], ["metod", "metodlari"], ["ahamiyat", "amaliy ahamiyati"], ["tuzilish", "tuzilishi"]] as const).filter(([k]) => !new RegExp(k).test(kichik)).map(([, n]) => n);
+    q(yoq.length ? "xato" : "yaxshi", yoq.length ? `Kirishda yetishmaydi: ${yoq.join(", ")}.` : "Kirishning barcha majburiy qismlari bor.", yoq.length ? kirish.id : undefined);
+  }
+  const joylar = skrinshotJoylari(ish);
+  for (const b of new Set(joylar.map((j) => j.bolim))) q("ogoh", `Skrinshot kutilmoqda: ${b.raqam || b.sarlavha} (${joylar.filter((j) => j.bolim === b).map((j) => j.nom).join("; ")}).`, b.id);
+  for (const b of ish.bolimlar) if (tahlil(b.matn).some((x) => x.t === "buzuq")) q("xato", `Chizma o'qilmadi, hujjatga tushmaydi: ${b.raqam || b.sarlavha}. Bo'limni tahrirlang yoki qayta yozing.`, b.id);
+  const e = hujjat(ish);
+  const matn = e.map((x) => (x.t === "abzats" ? oddiyMatn(x.v) : x.t === "royxat" ? x.v.map(oddiyMatn).join(" ") : "")).join(" ");
+  const yozuvlar = e.flatMap((x) => (x.t === "yozuv" && x.joy !== "listing" && !x.n.startsWith("I.") ? // ilovadagilarga ishora shart emas
+    [TIL_BMI[m.til ?? "uz"].havola(x.joy, x.n)] : []));
+  const tilgaOlinmagan = yozuvlar.filter((y) => !new RegExp(`(?<![\\d.])${y.replace(/[.()]/g, "\\$&")}(?!\\d)`, "i").test(matn));
+  if (yozuvlar.length) q(tilgaOlinmagan.length ? "ogoh" : "yaxshi", tilgaOlinmagan.length ? `Matnda tilga olinmagan: ${tilgaOlinmagan.join(", ")}.` : `Hamma rasm va jadvalga matnda ishora bor (${yozuvlar.length} ta).`);
+}
+
 export interface Bandi { holat: "yaxshi" | "ogoh" | "xato"; matn: string; bolim?: string }
 
 /** Topshirishdan oldingi tekshiruv. AI ishlatilmaydi, token sarflanmaydi. */
@@ -86,15 +122,16 @@ export function hisobot(ish: Ish): Bandi[] {
   const x: Bandi[] = [], m = ish.malumot;
   const q = (holat: Bandi["holat"], matn: string, bolim?: string) => x.push({ holat, matn, bolim });
   const nom = (b: Bolim) => (b.raqam ? `${b.raqam}. ${b.sarlavha}` : b.sarlavha);
-  const bet = jamiBet(ish), [kam, kop] = chegara(m.bet);
+  const tur = ishTuri(ish), bmi = tur === "bmi";
+  const bet = jamiBet(ish), [kam, kop] = chegara(m.bet, tur);
   q(bet < kam || bet > kop ? "xato" : "yaxshi", `Hajm: taxminan ${bet} bet (chegara ${kam}–${kop}).`);
 
   const tayyormas = ish.bolimlar.filter((b) => b.holat !== "tayyor" || !b.matn.trim());
   if (!tayyormas.length && ish.bolimlar.length) q("yaxshi", `Hamma bo'lim yozilgan (${ish.bolimlar.length} ta).`);
   for (const b of tayyormas) q("xato", `Yozilmagan: ${nom(b)}.`, b.id);
-  if (ish.tuzatishlar?.length) q("ogoh", `${ish.tuzatishlar.length} ta o'qituvchi izohi hali bajarilmagan.`);
+  if (ish.tuzatishlar?.length) q("ogoh", `${ish.tuzatishlar.length} ta ${bmi ? "rahbar" : "o'qituvchi"} izohi hali bajarilmagan.`);
 
-  const kerak = kerakManba(m.bet);
+  const kerak = kerakManba(m.bet, tur);
   q(ish.manbalar.length < kerak ? "xato" : "yaxshi", `Adabiyotlar: ${ish.manbalar.length} ta (kamida ${kerak} ta).`);
   const havolasiz = ish.manbalar.filter((s) => !s.havola).length;
   if (havolasiz) q("ogoh", `${havolasiz} ta manbaning havolasi yo'q, mavjudligini o'zingiz tekshiring.`);
@@ -117,8 +154,10 @@ export function hisobot(ish: Ish): Bandi[] {
   }
   if (!kodXato && ish.bolimlar.some((b) => Object.keys(b.natijalar).length)) q("yaxshi", "Python kodlari xatosiz bajarilgan.");
 
+  if (bmi) bmiHisobot(ish, q);
   if (m.format.titul) {
-    const bosh = ([["talaba", "F.I.Sh."], ["guruh", "guruh"], ["universitet", "universitet"], ["oqituvchi", "o'qituvchi"]] as const).filter(([k]) => !m[k].trim()).map(([, n]) => n);
+    const maydon: [keyof typeof m, string][] = [["talaba", "F.I.Sh."], ["guruh", "guruh"], ["universitet", "universitet"], ["oqituvchi", bmi ? "ilmiy rahbar" : "o'qituvchi"], ...(bmi ? [["taqrizchi", "taqrizchi"], ["mudir", "kafedra mudiri"]] as [keyof typeof m, string][] : [])];
+    const bosh = maydon.filter(([k]) => !String(m[k] ?? "").trim()).map(([, n]) => n);
     q(bosh.length ? "ogoh" : "yaxshi", bosh.length ? `Titul varag'ida bo'sh: ${bosh.join(", ")}.` : "Titul ma'lumotlari to'liq.");
   }
   const tartib = { xato: 0, ogoh: 1, yaxshi: 2 };
@@ -129,8 +168,10 @@ export function hisobot(ish: Ish): Bandi[] {
 export const SMETA = { kirishSorov: 6500, kirishDoimiy: 14000, chiqishBet: 1100, chiqishDoimiy: 2000 };
 
 /** Yozishni boshlashdan oldingi taxminiy token sarfi. */
-export function smeta(bet: number, bolimSoni = Math.max(4, Math.round((bet - 8) / 3.5)) + 2): { kirish: number; chiqish: number } {
-  const manbali = bet < MIN_BET ? 0.6 : 1;
+export function smeta(bet: number, bolimSoni?: number, tur: IshTuri = "kurs"): { kirish: number; chiqish: number } {
+  // BMI'da bob xulosalari va ilovalar qo'shiladi, manbalar ro'yxati va qoidalar ham uzunroq.
+  bolimSoni ??= Math.max(4, Math.round((bet - 8) / (tur === "bmi" ? 5.5 : 3.5))) + (tur === "bmi" ? 7 : 2);
+  const manbali = tur === "bmi" ? 1.4 : bet < MIN_BET ? 0.6 : 1;
   return {
     kirish: Math.round((SMETA.kirishDoimiy + bolimSoni * SMETA.kirishSorov * 1.2) * manbali),
     chiqish: Math.round(SMETA.chiqishDoimiy + bet * SMETA.chiqishBet),

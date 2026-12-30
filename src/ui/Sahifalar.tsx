@@ -10,7 +10,7 @@ import { betlarga } from "./betlash";
 export function Sahifalar({ elementlar, ish }: { elementlar: Element[]; ish: Ish }) {
   const manba = useRef<HTMLDivElement>(null);
   const chiqish = useRef<HTMLDivElement>(null);
-  const m = ish.malumot, f = m.format;
+  const m = ish.malumot, f = m.format, bmi = m.tur === "bmi";
   const [w, h] = QOGOZ[f.qogoz], [chap, ong, yuqori, past] = HOSHIYA[f.hoshiya];
 
   useLayoutEffect(() => {
@@ -24,7 +24,7 @@ export function Sahifalar({ elementlar, ish }: { elementlar: Element[]; ish: Ish
       if (bekor) return;
       const varaq = () => {
         const bet = document.createElement("section");
-        bet.className = "bet varaq";
+        bet.className = bmi ? "bet varaq bmi" : "bet varaq";
         bet.style.cssText = `width:${w}pt;height:${h}pt;padding:${yuqori}pt ${ong}pt ${past}pt ${chap}pt;font-family:"${f.shrift}",serif;font-size:${f.olcham}pt;line-height:${1.15 * f.interval}`;
         const matn = document.createElement("div");
         matn.className = "matn";
@@ -39,8 +39,13 @@ export function Sahifalar({ elementlar, ish }: { elementlar: Element[]; ish: Ish
         for (const q of titulQatorlari(m)) {
           const p = document.createElement("div");
           p.textContent = q.v;
+          if (q.juft) {
+            p.className = "juft";
+            p.append(...q.juft.map((v) => { const u = document.createElement("div"); u.append(...v.map((s) => { const d = document.createElement("div"); d.textContent = s; return d; })); return u; }));
+          }
           if (q.olcham) p.style.fontSize = `${q.olcham}pt`;
           if (q.imzo) p.className = "imzo";
+          if (q.oldin && q.oldin > 6) p.style.marginTop = `${q.oldin}pt`;
           if (q.keyin && q.keyin > 6) p.style.marginBottom = `${q.keyin}pt`;
           if (q.oxirgi) p.className = "oxirgi";
           bet.firstElementChild!.append(p);
@@ -61,14 +66,16 @@ export function Sahifalar({ elementlar, ish }: { elementlar: Element[]; ish: Ish
       nom.className = "h1";
       nom.textContent = TIL[m.til ?? "uz"].mundarija.toUpperCase();
       const mundarija = betlarga([nom, ...qatorlar], varaq, joy);
-      const oldin = titul.length + mundarija.length;
+      // BMI'da titul qo'shilmasa ham 1-bet sanaladi va titul bilan mundarijaga raqam yozilmaydi.
+      const siljish = bmi && !titul.length ? 1 : 0, oldin = titul.length + mundarija.length + siljish;
       mundarija.flatMap((b) => [...b.querySelectorAll(".toc b")]).forEach((b, k) => { b.textContent = String(oldin + sarlavhalar[k].i + 1); });
       const hammasi = [...titul, ...mundarija, ...asosiy];
       hammasi.forEach((bet, i) => {
         if (f.titul && i === 0) return; // titulga raqam qo'yilmaydi
+        if (bmi && i < titul.length + mundarija.length) return;
         const r = document.createElement("div");
-        r.className = "raqam";
-        r.textContent = String(i + 1);
+        r.className = bmi ? "raqam orta" : "raqam";
+        r.textContent = String(i + 1 + siljish);
         bet.append(r);
       });
       joy.replaceChildren(...hammasi);

@@ -31,5 +31,32 @@ export const TIL: Record<Til, TilYozuv> = {
   },
 };
 
-export const tilQoidasi = (til: Til) => TIL[til].korsatma &&
-  `## Ish tili (eng muhim qoida)\nKurs ishining BUTUN matnini ${TIL[til].korsatma} tilida yoz: bob va paragraf nomlari, reja, jadval, listing, grafik yozuvlari, kod izohlari va <qisqacha> ham. Yuqoridagi o'zbek tiliga oid talablar o'rniga shu tilning ilmiy uslubiga amal qil. Kirish tarkibidagi qalin yozuvlarni ham shu tilga tarjima qil. Faqat "Jadval:", "Listing:", "Rasm:" belgi so'zlari va JSON kalitlari o'zgarmaydi.`;
+type Raqamli = "rasm" | "jadval" | "listing" | "formula";
+/** Faqat BMI hujjatida uchraydigan yozuvlar. */
+export const TIL_BMI: Record<Til, {
+  bob: (rim: string, nom: string) => string; bobXulosa: (rim: string) => string; adabiyot: string;
+  ilovalar: string; ilova: (n: number) => string; bitiruvchi: string; sana: string; skrinshot: string;
+  /** Matndagi {keyingi rasm} / {oldingi rasm} o'rniga; raqam topilmasa, umumiy so'z */
+  havola: (tur: Raqamli, n: string) => string; havolasiz: (tur: Raqamli, keyingi: boolean) => string;
+}> = {
+  uz: {
+    bob: (r, n) => `${r} BOB. ${n}`, bobXulosa: (r) => `${r} bob bo'yicha xulosa`, adabiyot: "Foydalanilgan adabiyotlar ro'yxati",
+    ilovalar: "Ilovalar", ilova: (n) => `${n}-ilova`, bitiruvchi: "Bitiruvchi", sana: "20__-yil", skrinshot: "SKRINSHOT UCHUN JOY",
+    havola: (t, n) => (t === "formula" ? `(${n}) formula` : `${n}-${t}`), havolasiz: (t, k) => `${k ? "quyidagi" : "yuqoridagi"} ${t}`,
+  },
+  ru: {
+    bob: (r, n) => `ГЛАВА ${r}. ${n}`, bobXulosa: (r) => `Выводы по главе ${r}`, adabiyot: "Список использованной литературы",
+    ilovalar: "Приложения", ilova: (n) => `Приложение ${n}`, bitiruvchi: "Выпускник", sana: "20__ г.", skrinshot: "МЕСТО ДЛЯ СКРИНШОТА",
+    havola: (t, n) => ({ rasm: `рис. ${n}`, jadval: `табл. ${n}`, listing: `листинг ${n}`, formula: `формула (${n})` })[t],
+    havolasiz: (t, k) => `${{ rasm: "рисунок", jadval: "таблица", listing: "листинг", formula: "формула" }[t]} ${k ? "ниже" : "выше"}`,
+  },
+  en: {
+    bob: (r, n) => `CHAPTER ${r}. ${n}`, bobXulosa: (r) => `Conclusions to Chapter ${r}`, adabiyot: "References",
+    ilovalar: "Appendices", ilova: (n) => `Appendix ${n}`, bitiruvchi: "Graduate", sana: "20__", skrinshot: "PLACE FOR A SCREENSHOT",
+    havola: (t, n) => ({ rasm: `Figure ${n}`, jadval: `Table ${n}`, listing: `Listing ${n}`, formula: `formula (${n})` })[t],
+    havolasiz: (t, k) => `the ${{ rasm: "figure", jadval: "table", listing: "listing", formula: "formula" }[t]} ${k ? "below" : "above"}`,
+  },
+};
+
+export const tilQoidasi = (til: Til, ish = "Kurs ishi") => TIL[til].korsatma &&
+  `## Ish tili (eng muhim qoida)\n${ish}ning BUTUN matnini ${TIL[til].korsatma} tilida yoz: bob va paragraf nomlari, reja, jadval, listing, grafik yozuvlari, kod izohlari va <qisqacha> ham. Yuqoridagi o'zbek tiliga oid talablar o'rniga shu tilning ilmiy uslubiga amal qil. Kirish tarkibidagi qalin yozuvlarni ham shu tilga tarjima qil. Faqat "Jadval:", "Listing:", "Rasm:"${ish === "Kurs ishi" ? "" : ', "[Skrinshot: ...]", "{keyingi rasm}"'} belgi so'zlari va JSON kalitlari o'zgarmaydi.`;

@@ -1,5 +1,7 @@
 // AI yozgan belgilangan matnni (Markdown'ning kichik qismi) bloklarga ajratadi.
 import { grafikOqi, type Grafik } from "./grafik";
+import { sxemaOqi, type Sxema } from "./sxema";
+import { svgTozala } from "./svg";
 
 export type Ichki =
   | { t: "matn"; v: string; q?: boolean; k?: boolean }
@@ -14,7 +16,13 @@ export type Blok =
   | { t: "kod"; nom: string; til: string; ishga: boolean; v: string }
   | { t: "formula"; v: string }
   | { t: "grafik"; g: Grafik }
-  | { t: "rasm"; nom: string; id: string };
+  | { t: "rasm"; nom: string; id: string }
+  | { t: "sxema"; s: Sxema }
+  | { t: "svg"; nom: string; v: string }
+  /** Skrinshot uchun bo'sh joy. manba: matndagi asl qator, rasm qo'yilganda shu almashtiriladi. */
+  | { t: "joy"; nom: string; izoh: string; manba: string }
+  /** O'qib bo'lmagan chizma: hujjatga tushmaydi, tekshiruvda ko'rinadi. */
+  | { t: "buzuq"; til: string; v: string };
 
 /** O'zbekcha tutuq belgilarini bir xil qiladi: o‘, g‘ va ma’no. */
 export function tutuq(s: string, til = "uz"): string {
@@ -73,7 +81,7 @@ function katakAjrat(qator: string): string[] {
   return kataklar;
 }
 
-const BLOK_BOSHI = /^(#{1,6}\s|```|\$\$|\\\[|\s*[-*•]\s+|\s*\d+[.)]\s+|\||(?:Jadval|Listing|Rasm):|!\[)/;
+const BLOK_BOSHI = /^(#{1,6}\s|```|\$\$|\\\[|\s*[-*•]\s+|\s*\d+[.)]\s+|\||(?:Jadval|Listing|Rasm):|!\[|\[Skrinshot:)/;
 
 export function tahlil(manba: string, til = "uz"): Blok[] {
   const ich = (s: string) => ichkiAjrat(s, til);
@@ -95,7 +103,15 @@ export function tahlil(manba: string, til = "uz"): Blok[] {
       const v = tana.join("\n").replace(/^\n+|\s+$/g, "");
       if (til === "grafik") {
         const g = grafikOqi(v);
-        if (g) b.push({ t: "grafik", g });
+        b.push(g ? { t: "grafik", g } : { t: "buzuq", til, v });
+        nom = "";
+      } else if (til === "sxema") {
+        const s = sxemaOqi(v);
+        b.push(s ? { t: "sxema", s } : { t: "buzuq", til, v });
+        nom = "";
+      } else if (til === "svg") {
+        const s = svgTozala(v);
+        b.push(s ? { t: "svg", nom: nomOl("Chizma"), v: s } : { t: "buzuq", til, v });
         nom = "";
       } else if (v) b.push({ t: "kod", nom: nomOl(""), til, ishga: til === "python" && /\bprint\s*\(|\bplt\./.test(v), v });
       continue;
@@ -113,6 +129,9 @@ export function tahlil(manba: string, til = "uz"): Blok[] {
     if ((m = s.match(/^\s*\*{0,2}(Jadval|Listing|Rasm):\*{0,2}\s*(.+?)\*{0,2}\s*$/))) { nom = tutuq(m[2].replace(/`/g, ""), til); i++; continue; }
     if ((m = s.match(/^\s*!\[(.*?)\]\(rasm:([\w-]+)\)\s*$/))) {
       b.push({ t: "rasm", nom: tutuq(m[1], til) || nomOl("Rasm"), id: m[2] }); nom = ""; i++; continue;
+    }
+    if ((m = s.match(/^\s*\[Skrinshot:\s*([^|\]]+?)\s*(?:\|\s*(.*?))?\s*\]\s*$/))) {
+      b.push({ t: "joy", nom: tutuq(m[1].replace(/[`*]/g, ""), til), izoh: tutuq(m[2] ?? "", til), manba: s }); nom = ""; i++; continue;
     }
     if ((m = s.match(/^#{1,6}\s+(.+?)\s*#*$/))) { b.push({ t: "sarlavha", v: ich(m[1].replace(/\*\*/g, "")) }); i++; continue; }
     if (s.trim().startsWith("|") && /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(q[i + 1] ?? "")) {

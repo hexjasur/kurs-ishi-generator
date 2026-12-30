@@ -21,4 +21,4 @@ restart;
 {"nom": "So'nuvchi tebranish", "x": "t, s", "y": "y(t)", "oraliq": [0, 10], "chiziqlar": [{"nomi": "y(t)", "ifoda": "exp(-0.3*x)*cos(2*x)"}]}
 ```
   Ifodada o'zgaruvchi x; amallar + - * / ^; funksiyalar sin cos tan asin acos atan sinh cosh tanh exp ln log10 sqrt abs heaviside; konstantalar pi, e. Ustunli diagramma: "tur": "ustun" va chiziqda "nuqtalar": [["A", 3], ["B", 5]], faqat matnda asoslangan sonlar bilan.
-- Rasm, skrinshot yoki sxema bor deb yozma. Bo'lim nomini matn boshida takrorlama. HTML ishlatma.
+- Bo'lim nomini matn boshida takrorlama. HTML ishlatma.

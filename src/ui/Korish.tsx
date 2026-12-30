@@ -1,6 +1,7 @@
 // Tayyor (yoki yozilayotgan) kurs ishini boshidan oxirigacha o'qish sahifasi.
 import { useMemo } from "react";
 import { hujjat } from "../lib/hujjat";
+import { ishYoli } from "../lib/turi";
 import type { Ish } from "../lib/turlar";
 import { Sahifalar } from "./Sahifalar";
 import { useWord } from "./umumiy";
@@ -11,7 +12,7 @@ export function Korish({ ish }: { ish: Ish }) {
   return (
     <main>
       <div className="chopsiz">
-        <p><a href={"#/ish/" + ish.id}>← Ishga qaytish</a></p>
+        <p><a href={"#" + ishYoli(ish)}>← Ishga qaytish</a></p>
         <h1>{ish.malumot.mavzu}</h1>
         {e.length > 0 && (
           <div className="qator">

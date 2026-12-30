@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { rasmYukla } from "../lib/docx";
 import { kodBajar, qaytaYoz, rejaTuz, toxtat, yozdir } from "../lib/generator";
-import { bolimBeti, bolimElementlari, hujjat, jamiBet } from "../lib/hujjat";
+import { bolimBeti, bolimElementlari, hujjat, jamiBet, yangiSanoq } from "../lib/hujjat";
 import { ombor } from "../lib/ombor";
 import { tahlil } from "../lib/tahlil";
-import { yangiId, type Bolim, type Ish } from "../lib/turlar";
-import { chegara, tarixga, tiklash } from "../lib/tahrir";
+import { ishTuri, ishYoli } from "../lib/turi";
+import type { Bolim, Ish } from "../lib/turlar";
+import { chegara, skrinshotJoylari, tarixga, tiklash } from "../lib/tahrir";
+import { Joylar } from "./Joylar";
 import { ManbaOyna } from "./Manbalar";
 import { Parchalar } from "./Parchalar";
 import { Hisobot, Izohlar } from "./Tekshiruv";
 import { Korinish } from "./Korinish";
 import { Sahifalar } from "./Sahifalar";
 import { RejaTahrir } from "./RejaTahrir";
-import { HOLAT, Sanoq, useJonli, useWord } from "./umumiy";
+import { HOLAT, rasmSaqla, Sanoq, useJonli, useWord } from "./umumiy";
 
 const BELGI = { kutmoqda: "○", yozilmoqda: "◐", tayyor: "●", xato: "!" } as const;
 
@@ -36,19 +37,20 @@ export function IshOyna({ ish }: { ish: Ish }) {
   }, [yozilayotgan?.id]);
 
   const h = jonli?.hodisa;
-  const [MIN_BET, MAX_BET] = chegara(ish.malumot.bet);
+  const [MIN_BET, MAX_BET] = chegara(ish.malumot.bet, ishTuri(ish));
+  const bmi = ishTuri(ish) === "bmi", joylar = useMemo(() => (bmi ? skrinshotJoylari(ish).length : 0), [ish]);
   return (
     <main>
       <div>
         <div>
           <h1>{ish.malumot.mavzu}</h1>
-          <p className="xira">{ish.malumot.fan} · {ish.malumot.talaba} · {HOLAT[ish.holat]}{bet > 0 && ` · taxminan ${bet} bet`}{ish.tokenChiqish > 0 && ` · ${Math.round((ish.tokenKirish + ish.tokenChiqish) / 1000)} ming token`}</p>
+          <p className="xira">{[bmi ? "BMI" : ish.malumot.fan, ish.malumot.talaba, HOLAT[ish.holat]].filter(Boolean).join(" · ")}{bet > 0 && ` · taxminan ${bet} bet`}{ish.tokenChiqish > 0 && ` · ${Math.round((ish.tokenKirish + ish.tokenChiqish) / 1000)} ming token`}</p>
         </div>
         <div className="qator">
           {jonli ? <button className="tugma" onClick={() => toxtat(ish.id)}>To'xtatish</button>
             : ish.bolimlar.length > 0 && ish.holat !== "tayyor" ? <button className="tugma asosiy" onClick={() => void yozdir(ish.id)}>Davom ettirish</button>
             : !ish.reja && <button className="tugma asosiy" onClick={() => void rejaTuz(ish.id)}>Reja tuzish</button>}
-          {ish.bolimlar.some((b) => b.matn) && <a className="tugma asosiy" href={`#/ish/${ish.id}/korish`}>Kurs ishini ko'rish</a>}
+          {ish.bolimlar.some((b) => b.matn) && <a className="tugma asosiy" href={`#${ishYoli(ish)}/korish`}>{bmi ? "BMI'ni ko'rish" : "Kurs ishini ko'rish"}</a>}
           {ish.bolimlar.some((b) => b.matn) && <button className={"tugma" + (ish.holat === "tayyor" ? " asosiy" : "")} onClick={() => void word()}>Word yuklash</button>}
         </div>
       </div>
@@ -78,13 +80,15 @@ export function IshOyna({ ish }: { ish: Ish }) {
               </div>
             ))}
             <button aria-pressed={tanlangan === "manbalar"} onClick={() => och("manbalar")}>Adabiyotlar ({ish.manbalar.length})</button>
+            {bmi && <button aria-pressed={tanlangan === "joylar"} onClick={() => och("joylar")}>Skrinshot joylari ({joylar})</button>}
             <button aria-pressed={tanlangan === "tekshiruv"} onClick={() => och("tekshiruv")}>Tekshiruv hisoboti</button>
-            <button aria-pressed={tanlangan === "izohlar"} onClick={() => och("izohlar")}>O'qituvchi izohlari{ish.tuzatishlar?.length ? ` (${ish.tuzatishlar.length})` : ""}</button>
+            <button aria-pressed={tanlangan === "izohlar"} onClick={() => och("izohlar")}>{bmi ? "Rahbar" : "O'qituvchi"} izohlari{ish.tuzatishlar?.length ? ` (${ish.tuzatishlar.length})` : ""}</button>
             <button aria-pressed={tanlangan === "jurnal"} onClick={() => och("jurnal")}>Jurnal</button>
           </details>
           <div className="asos" ref={asos}>
             {bolim ? <BolimOyna key={bolim.id} ish={ish} b={bolim} band={!!jonli} />
               : tanlangan === "manbalar" ? <ManbaOyna ish={ish} band={!!jonli} />
+              : tanlangan === "joylar" ? <Joylar ish={ish} och={och} />
               : tanlangan === "tekshiruv" ? <Hisobot ish={ish} och={och} />
               : tanlangan === "izohlar" ? <Izohlar ish={ish} band={!!jonli} />
               : tanlangan === "jurnal" ? <ul className="jurnal">{[...ish.jurnal].reverse().map((j, i) => <li key={i}><time>{new Date(j.vaqt).toLocaleTimeString("uz")}</time> {j.matn}</li>)}</ul>
@@ -105,20 +109,16 @@ function BolimOyna({ ish, b, band }: { ish: Ish; b: Bolim; band: boolean }) {
   const [matn, sm] = useState<string | null>(null);
   const [izoh, si] = useState("");
   const [parchaRejim, sp] = useState(false);
+  const bmi = ishTuri(ish) === "bmi";
   const maydon = useRef<HTMLTextAreaElement>(null);
   const matnHozir = b.holat === "yozilmoqda" && b.qoralama ? b.qoralama : b.matn || b.qoralama;
-  const el = useMemo(() => bolimElementlari({ ...b, matn: matnHozir.replace(/<qisqacha>[\s\S]*$/, "") }, ish, { bob: b.bob ? `${b.bob}.` : "", jadval: 0, listing: 0, rasm: 0 }), [b, matnHozir, ish.rasmlar]);
+  const el = useMemo(() => bolimElementlari({ ...b, matn: matnHozir.replace(/<qisqacha>[\s\S]*$/, "") }, ish, yangiSanoq(b.bob ? `${b.bob}.` : "")), [b, matnHozir, ish.rasmlar]);
   const ishgaKod = useMemo(() => tahlil(b.matn).filter((x) => x.t === "kod" && x.ishga && (!b.natijalar[x.v] || b.natijalar[x.v].xato)).length, [b]);
   const xatolar = Object.values(b.natijalar).filter((n) => n.xato);
 
   async function rasmQosh(f: File | undefined | null) {
-    if (!f?.type.startsWith("image/")) return;
-    const d = await new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.readAsDataURL(f); });
-    // Har qanday rasm turi (webp, bmp) PNG yoki JPEG'ga o'tkaziladi, Word faqat shularni aniq ochadi.
-    const x = await rasmYukla(d);
-    let s = ""; for (const k of x.malumot) s += String.fromCharCode(k);
-    const id = yangiId();
-    await ombor.saqla(ish.id, (i) => ({ ...i, rasmlar: { ...i.rasmlar, [id]: `data:image/${x.kengaytma};base64,${btoa(s)}` } }));
+    const id = await rasmSaqla(ish.id, f);
+    if (!id) return;
     const joy = maydon.current?.selectionStart ?? matn!.length;
     sm((m) => `${m!.slice(0, joy)}\n\n![Rasm nomini yozing](rasm:${id})\n\n${m!.slice(joy)}`);
   }
@@ -148,6 +148,7 @@ function BolimOyna({ ish, b, band }: { ish: Ish; b: Bolim; band: boolean }) {
       </div>
       {b.xato && <p className="ogoh xatoli">{b.xato}</p>}
       {xatolar.map((n, i) => <details className="ogoh" key={i}><summary>Python kodi xato berdi, natijasi ishga kirmaydi</summary><pre>{n.xato}</pre></details>)}
+      {bmi && b.holat !== "yozilmoqda" && <Joylar ish={ish} bolimId={b.id} />}
       {parchaRejim && b.matn && b.holat !== "yozilmoqda" ? <Parchalar key={b.matn} ish={ish} b={b} band={band} /> : el.length ? <Korinish elementlar={el} /> : <p className="xira">{b.holat === "yozilmoqda" ? "Birinchi satrlar kutilmoqda…" : b.vazifa || "Hali yozilmagan."}</p>}
       {b.matn && (
         <form className="qator" onSubmit={(e) => { e.preventDefault(); void qaytaYoz(ish.id, b.id, izoh); si(""); }}>

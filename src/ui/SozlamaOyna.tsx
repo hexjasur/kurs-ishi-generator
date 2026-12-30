@@ -21,14 +21,15 @@ export function SozlamaOyna() {
       <h2>Kod</h2>
       <label className="belgilash"><input type="checkbox" checked={s.kodniIshgaTushir} onChange={(e) => void ombor.sozla({ kodniIshgaTushir: e.target.checked })} /> Python kodini bajarib, haqiqiy natijasini ishga qo'ysin</label>
       <h2>Yozish qoidalari</h2>
-      <p className="xira">AI har safar shu matnni o'qib, kurs ishi qanday yozilishini tushunadi. O'qituvchingiz talabi boshqacha bo'lsa, shu yerda o'zgartiring.</p>
-      <Qoida nom="Tuzilish va mazmun" k="tuzilishQoidasi" />
+      <p className="xira">AI har safar shu matnni o'qib, ish qanday yozilishini tushunadi. O'qituvchi yoki rahbaringiz talabi boshqacha bo'lsa, shu yerda o'zgartiring. Kurs ishi va BMI tuzilishi alohida, til va uslub umumiy.</p>
+      <Qoida nom="Kurs ishi: tuzilish va mazmun" k="tuzilishQoidasi" />
+      <Qoida nom="BMI: tuzilish va mazmun" k="bmiTuzilishQoidasi" />
       <Qoida nom="Til va uslub" k="uslubQoidasi" />
     </main>
   );
 }
 
-function Qoida({ nom, k }: { nom: string; k: "tuzilishQoidasi" | "uslubQoidasi" }) {
+function Qoida({ nom, k }: { nom: string; k: keyof typeof ASL_QOIDA }) {
   const { sozlama } = useOmbor();
   const [v, sv] = useState(sozlama[k]);
   return (

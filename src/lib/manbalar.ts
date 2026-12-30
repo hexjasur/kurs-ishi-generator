@@ -45,7 +45,7 @@ async function parallel<T>(v: T[], f: (x: T) => Promise<void>) {
   await Promise.all([1, 2, 3].map(async () => { for (let x = navbat.shift(); x !== undefined; x = navbat.shift()) await f(x); }));
 }
 
-export async function manbaIzla(reja: Reja, signal: AbortSignal, xabar: (s: string) => void): Promise<Manba[]> {
+export async function manbaIzla(reja: Reja, signal: AbortSignal, xabar: (s: string) => void, soni = { kitob: 14, maqola: 8 }): Promise<Manba[]> {
   const topildi = new Map<string, Manba>();
   const qosh = (matn: string, havola: string) => {
     const k = matn.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").slice(0, 70);
@@ -53,7 +53,7 @@ export async function manbaIzla(reja: Reja, signal: AbortSignal, xabar: (s: stri
   };
   const xato = { kitob: 0, maqola: 0 };
   // Katalogda kitobning quyi sarlavhasi ko'pincha yozilmaydi, shuning uchun o'xshashlik ikki tomonga tekshiriladi.
-  await parallel(reja.kitoblar.slice(0, 14), async (k) => {
+  await parallel(reja.kitoblar.slice(0, soni.kitob), async (k) => {
     try {
       const muallif = k.muallif.split(",")[0].replace(/\b\p{Lu}\./gu, "").trim();
       const j = await json(`https://openlibrary.org/search.json?${new URLSearchParams({ title: k.nomi, author: muallif, limit: "3", fields: "title,author_name,first_publish_year,publisher,key" })}`, signal);
@@ -61,7 +61,7 @@ export async function manbaIzla(reja: Reja, signal: AbortSignal, xabar: (s: stri
       if (d) qosh(kitobMatn(d), `https://openlibrary.org${d.key}`);
     } catch { xato.kitob++; }
   });
-  await parallel(reja.qidiruv.slice(0, 8), async (s) => {
+  await parallel(reja.qidiruv.slice(0, soni.maqola), async (s) => {
     try {
       const j = await json(`https://api.crossref.org/works?${new URLSearchParams({ "query.bibliographic": s, rows: "12", select: "title,author,issued,container-title,publisher,DOI,volume,issue,page,type" })}`, signal);
       for (const m of j.message.items) {

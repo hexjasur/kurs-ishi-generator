@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { hujjat } from "../lib/hujjat";
 import { ombor } from "../lib/ombor";
 import { TIL } from "../lib/til";
+import { ishYoli } from "../lib/turi";
 import { yangiId, type Ish } from "../lib/turlar";
 import { Sahifalar } from "./Sahifalar";
 import { ot, useWord } from "./umumiy";
@@ -50,7 +51,7 @@ function Ochilgan({ ish, nom }: { ish: Ish; nom: string }) {
   async function nusxa() {
     const id = yangiId();
     await ombor.qosh({ ...ish, id, yaratilgan: Date.now() });
-    ot("/ish/" + id);
+    ot(ishYoli({ ...ish, id }));
   }
   return (
     <main>

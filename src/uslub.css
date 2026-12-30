@@ -147,3 +147,21 @@ fieldset { border: 1px solid var(--chiziq); margin: 0 0 1rem; padding: .6rem .8r
   .betlar { display: block; margin: 0; }
   .bet.varaq { zoom: 1; border: 0; box-shadow: none; overflow: hidden; break-after: page; }
 }
+
+/* BMI: skrinshot joyi, raqamlangan formula, ilova, imzo va titulning ikki ustunli qismi */
+.varaq .joy { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .5em; width: 92%; margin: .5em auto 0; padding: 1em; text-align: center; color: #666; background: #f7f7f7; border: 2px dashed #7f7f7f; }
+.varaq .formula.raqamli { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.varaq .formula.raqamli .katex-display { margin: .4em 0; }
+.varaq h3.h2.ilova { text-align: right; }
+.varaq p.nom { text-align: center; text-indent: 0; font-weight: 700; margin-bottom: .5em; }
+.varaq .imzo-qator { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1em; text-indent: 0; margin-top: 1.6em; }
+.bet h2.yolgiz { padding-top: 40%; }
+.bet .rasm.sxema svg { max-height: 540pt; }
+.bet .raqam.orta { right: 0; left: 0; text-align: center; padding-left: 57pt; }
+.bet.bmi .yozuv { font-size: 13pt; font-style: normal; }
+.bet.bmi .yozuv.jadval { text-align: center; font-weight: 700; }
+.bet.bmi .yozuv.listing { font-weight: 400; font-style: italic; }
+.bet.bmi ul { list-style-type: "–  "; }
+.titul .juft { display: grid; grid-template-columns: 46fr 54fr; text-align: left; font-weight: 400; }
+.joylar fieldset { border-style: dashed; }
+.paragraf.ilova { grid-template-columns: 2.4rem 1fr auto; }

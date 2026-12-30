@@ -4,6 +4,7 @@ import { ombor } from "../lib/ombor";
 import type { Format, Malumot } from "../lib/turlar";
 import { Maydon, ot, useOmbor } from "./umumiy";
 import { Smeta } from "./Smeta";
+import { FormatTanlov } from "./FormatTanlov";
 import { TIL, type Til } from "../lib/til";
 
 const ASL: Malumot = {
@@ -35,7 +36,7 @@ export function Yangi() {
 
   return (
     <main>
-      <h1>Yangi ish</h1>
+      <h1>Yangi kurs ishi</h1>
       <form onSubmit={yubor}>
         <Maydon nom="Mavzu"><textarea name="mavzu" rows={2} required value={m.mavzu} onChange={(e) => qoy({ mavzu: e.target.value })} placeholder="Maple tizimida Laplas integral almashtirishlari va tatbiqlari" /></Maydon>
         <div className="tur2">
@@ -68,18 +69,7 @@ export function Yangi() {
           <Maydon nom="Majburiy adabiyotlar" izoh="Har qatorda bittadan. Qolganini ilova kataloglardan qidiradi."><textarea rows={4} value={m.manbalar} onChange={(e) => qoy({ manbalar: e.target.value })} /></Maydon>
           <Maydon nom="Qo'shimcha talablar"><textarea rows={3} value={m.talablar} onChange={(e) => qoy({ talablar: e.target.value })} placeholder="Masalan: ko'proq amaliy misol, isbotlar kam" /></Maydon>
         </details>
-        <details>
-          <summary>Format: {m.format.shrift} {m.format.olcham}, interval {String(m.format.interval).replace(".", ",")}, {m.format.qogoz}</summary>
-          <div className="tur2">
-            <Maydon nom="Shrift"><select value={m.format.shrift} onChange={(e) => fqoy({ shrift: e.target.value })}>{["Times New Roman", "Arial", "Calibri"].map((s) => <option key={s}>{s}</option>)}</select></Maydon>
-            <Maydon nom="Shrift o'lchami"><select value={m.format.olcham} onChange={(e) => fqoy({ olcham: +e.target.value })}>{[12, 13, 14].map((s) => <option key={s}>{s}</option>)}</select></Maydon>
-            <Maydon nom="Qator oralig'i"><select value={m.format.interval} onChange={(e) => fqoy({ interval: +e.target.value })}>{[1, 1.15, 1.5, 2].map((s) => <option key={s} value={s}>{String(s).replace(".", ",")}</option>)}</select></Maydon>
-            <Maydon nom="Qog'oz"><select value={m.format.qogoz} onChange={(e) => fqoy({ qogoz: e.target.value as Format["qogoz"] })}><option>A4</option><option>Letter</option></select></Maydon>
-            <Maydon nom="Hoshiyalar"><select value={m.format.hoshiya} onChange={(e) => fqoy({ hoshiya: e.target.value as Format["hoshiya"] })}><option value="muqova">Chap 3, o'ng 1, yuqori va past 2,5 sm</option><option value="teng">Hamma tomondan 2,54 sm</option><option value="standart">Chap 3, o'ng 1,5, yuqori va past 2 sm</option></select></Maydon>
-            <label className="belgilash"><input type="checkbox" checked={m.format.titul} onChange={(e) => fqoy({ titul: e.target.checked })} /> Titul varag'i qo'shilsin</label>
-            <label className="belgilash"><input type="checkbox" checked={m.format.gerb} onChange={(e) => fqoy({ gerb: e.target.checked })} /> Titulda gerb bo'lsin</label>
-          </div>
-        </details>
+        <FormatTanlov f={m.format} qoy={fqoy} hoshiyalar={["muqova", "teng", "standart"]} />
         <label className="belgilash"><input type="checkbox" name="avto" checked={m.avto} onChange={(e) => qoy({ avto: e.target.checked })} /> Rejani so'ramasdan, darhol oxirigacha yozsin</label>
         <Smeta bet={m.bet} />
         <button className="tugma asosiy katta">Reja tuzish</button>

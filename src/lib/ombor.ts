@@ -1,6 +1,7 @@
 // Hamma ma'lumot shu brauzerning IndexedDB bazasida. Serverga hech narsa yuborilmaydi (AI va manba qidiruvidan tashqari).
 import { openDB } from "idb";
 import tuzilish from "../kontekst/tuzilish.md?raw";
+import bmiTuzilish from "../kontekst/bmi-tuzilish.md?raw";
 import uslub from "../kontekst/uslub.md?raw";
 import { PROVAYDER } from "./ai";
 import type { Ish, Provayder, ProvayderTuri, Sozlama } from "./turlar";
@@ -9,8 +10,8 @@ let ochilgan: ReturnType<typeof openDB> | undefined;
 const baza = () => (ochilgan ??= openDB("kurs-ishi", 1, { upgrade(d) { d.createObjectStore("ishlar", { keyPath: "id" }); d.createObjectStore("sozlama"); } }));
 
 const prov = (tur: ProvayderTuri): Provayder => ({ id: tur, tur, kalit: "", model: PROVAYDER[tur].model, manzil: "", yoqilgan: true, ...PROVAYDER[tur].narx });
-export const ASL_QOIDA = { tuzilishQoidasi: tuzilish, uslubQoidasi: uslub };
-const ASL: Sozlama = { provayderlar: (["gemini", "openrouter", "claude", "moslashuvchan"] as const).map(prov), ...ASL_QOIDA, kodniIshgaTushir: true, oxirgiMalumot: {} };
+export const ASL_QOIDA = { tuzilishQoidasi: tuzilish, uslubQoidasi: uslub, bmiTuzilishQoidasi: bmiTuzilish };
+const ASL: Sozlama = { provayderlar: (["gemini", "openrouter", "claude", "moslashuvchan"] as const).map(prov), ...ASL_QOIDA, kodniIshgaTushir: true, oxirgiMalumot: {}, oxirgiBmi: {} };
 
 type Tinglovchi = () => void;
 const tinglovchilar = new Set<Tinglovchi>();

@@ -36,6 +36,17 @@ Qorong'i rejimda ish sahifasi:
 - **Light va dark.** Yuqoridagi tugma bilan almashadi.
 - **Word.** Mundarija (titul ixtiyoriy), hoshiyalar chap 3, o'ng 1 sm, Times New Roman 14, interval 1,5, raqamlangan jadval, rasm va listinglar, Word'da tahrirlanadigan formulalar.
 
+## BMI bo'limi
+
+Bitiruv malakaviy ishi menyudagi **BMI** sahifasida yoziladi. Uning ro'yxati, formasi, AI qoidalari, hajmi va Word formati kurs ishidan alohida.
+
+- **Tuzilish.** Kirish, 3 bob, har bob oxirida xulosa, umumiy xulosa, adabiyotlar va har biri yangi betdan boshlanadigan ilovalar. 60 dan 80 betgacha, kamida 30 ta manba.
+- **Dasturingiz haqida.** Formada dasturingiz nima qilishini yozasiz. AI'ga shundan tashqari funksiya to'qimaslik topshiriladi.
+- **Chizmalar.** Blok-sxema, arxitektura, baza sxemasi va grafiklarni ilova SVG qilib o'zi chizadi, Word'ga rasm bo'lib tushadi.
+- **Skrinshot joyi.** Dastur oynasi kerak bo'lgan joyda ramka va nimani suratga olish kerakligi turadi. **Skrinshot joylari** sahifasida rasmni tanlaysiz yoki Ctrl+V bilan qo'yasiz.
+- **Raqamlash.** Rasm, jadval, listing va formulalar bob bo'yicha raqamlanadi, matndagi ishoralar ham shu raqamga bog'lanadi.
+- **Format.** Hoshiyalar chap 3, o'ng 1, yuqori 2, past 2,5 sm; KIRISH 3-betdan, raqam pastda o'rtada. Titulda rahbar, taqrizchi va kafedra mudiri bor.
+
 ## Onlayn ishlatish
 
 https://hexjasur.github.io/kurs-ishi-generator/ sahifasini oching, AI kalitingizni kiriting va ishlating. Kalit va ishlar faqat shu brauzerda saqlanadi.
@@ -77,7 +88,7 @@ Kalitlar faqat brauzeringizda turadi. Zaxira faylga ham, bu repozitoriyga ham tu
 
 ## Ishlatish
 
-1. **Yangi ish**: mavzu, fan nomi, hajm va titul ma'lumotlarini kiriting. Titul ma'lumotlari keyingi safar uchun eslab qolinadi.
+1. **Yangi kurs ishi** (yoki **BMI → Yangi BMI**): mavzu, fan nomi, hajm va titul ma'lumotlarini kiriting. Titul ma'lumotlari keyingi safar uchun eslab qolinadi.
 2. Mundarijani tekshiring va tasdiqlang.
 3. Yozilishini kuzating. Istalgan bo'limni **Tahrirlash** yoki talab yozib **Qayta yozish** mumkin.
 4. Skrinshot qo'yish: **Tahrirlash** rejimida Ctrl+V.
@@ -111,6 +122,8 @@ React, TypeScript va Vite, server yo'q. `master`ga push qilinganda GitHub Action
 | Joy | Vazifasi |
 |---|---|
 | `src/kontekst/` | AI o'qiydigan qoidalar: tuzilish, uslub, belgilash |
+| `src/lib/turi.ts` | Kurs ishi va BMI chegaralari |
+| `src/lib/sxema.ts`, `svg.ts` | Sxemani joylashtirib chizish va AI yozgan SVG'ni tozalash |
 | `src/lib/generator.ts` | Reja → manbalar → paragraflar → kirish → xulosa |
 | `src/lib/ai.ts` | Provayderlar va ular orasida almashish |
 | `src/lib/docx.ts`, `omml.ts` | Word fayl va formulalar |

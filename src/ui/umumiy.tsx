@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import { ombor } from "../lib/ombor";
 import { jonliHolat } from "../lib/generator";
 import { docxYasa, rasmYukla } from "../lib/docx";
-import type { Ish } from "../lib/turlar";
+import { yangiId, type Ish } from "../lib/turlar";
 
 export const useOmbor = () => useSyncExternalStore(ombor.obuna, ombor.holat);
 export const useJonli = () => useSyncExternalStore(jonliHolat.obuna, jonliHolat.holat);
@@ -14,6 +14,18 @@ export const ot = (y: string) => { location.hash = y; };
 
 export function Maydon({ nom, izoh, children }: { nom: string; izoh?: string; children: ReactNode }) {
   return <label className="maydon"><span>{nom}</span>{children}{izoh && <small>{izoh}</small>}</label>;
+}
+
+/** Fayldagi rasmni ishga qo'shadi (PNG yoki JPEG'ga o'tkazib) va id'sini qaytaradi. */
+export async function rasmSaqla(ishId: string, f: File | undefined | null): Promise<string | null> {
+  if (!f?.type.startsWith("image/")) return null;
+  const d = await new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.readAsDataURL(f); });
+  // Har qanday rasm turi (webp, bmp) PNG yoki JPEG'ga o'tkaziladi, Word faqat shularni aniq ochadi.
+  const x = await rasmYukla(d);
+  let s = ""; for (const k of x.malumot) s += String.fromCharCode(k);
+  const id = yangiId();
+  await ombor.saqla(ishId, (i) => ({ ...i, rasmlar: { ...i.rasmlar, [id]: `data:image/${x.kengaytma};base64,${btoa(s)}` } }));
+  return id;
 }
 
 export const HOLAT: Record<Ish["holat"], string> = {
@@ -43,7 +55,7 @@ export function useWord(ish: Ish) {
     try {
       const gerb = ish.malumot.format.gerb ? await rasmYukla(new URL("gerb.png", document.baseURI).href) : undefined;
       const f = await docxYasa(ish, rasmYukla, gerb);
-      yuklabBer(f as BlobPart, `${faylNomi(ish.malumot.talaba)}_${faylNomi(ish.malumot.mavzu)}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      yuklabBer(f as BlobPart, `${[ish.malumot.tur === "bmi" && "BMI", faylNomi(ish.malumot.talaba), faylNomi(ish.malumot.mavzu)].filter(Boolean).join("_")}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
       sx("");
     } catch (e) { sx("Word fayl yig'ilmadi: " + (e as Error).message); }
   }

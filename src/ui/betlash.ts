@@ -1,5 +1,5 @@
 // Bloklarni varaqlarga joylaydi: sig'may qolgan abzats, ro'yxat, jadval va kod keyingi varaqqa o'tadi.
-const BUTUN = ".formula, .katex, .rasm, .yozuv, .toc, svg, img, tr, h2, h3, h4";
+const BUTUN = ".formula, .katex, .rasm, .joy, .imzo-qator, .yozuv, .toc, svg, img, tr, h2, h3, h4";
 const SARLAVHA = "h2, h3, h4, .yozuv.jadval, .yozuv.listing";
 
 export function betlarga(bloklar: globalThis.Element[], varaq: () => HTMLElement, joy: HTMLElement): HTMLElement[] {
@@ -58,7 +58,7 @@ export function betlarga(bloklar: globalThis.Element[], varaq: () => HTMLElement
   yangiBet();
   for (const blok of bloklar) {
     let qoldiq: Node | null = blok.cloneNode(true);
-    if (blok.matches("h2.h1") && matn.childNodes.length) yangiBet();
+    if (blok.matches("h2.h1, h3.ilova") && matn.childNodes.length) yangiBet();
     while (qoldiq) {
       qoldiq = qoy(qoldiq, matn);
       if (!qoldiq) break;

@@ -1,6 +1,9 @@
 import type { Til } from "./til";
+import type { IshTuri } from "./turi";
 
 export interface Malumot {
+  /** Ish turi. Eski yozuvlarda yo'q: kurs ishi. */
+  tur?: IshTuri;
   /** Ish yoziladigan til. Eski yozuvlarda yo'q: o'zbekcha. */
   til?: Til;
   mavzu: string;
@@ -11,7 +14,13 @@ export interface Malumot {
   fakultet: string;
   kafedra: string;
   yonalish: string;
+  /** Kurs ishida fan o'qituvchisi, BMI'da ilmiy rahbar. */
   oqituvchi: string;
+  /** Faqat BMI titulida */
+  taqrizchi?: string;
+  mudir?: string;
+  /** BMI: talabaning o'z dasturi yoki loyihasi haqida ma'lumot. AI undan tashqari funksiyani to'qimaydi. */
+  dasturTavsifi?: string;
   shahar: string;
   yil: string;
   /** Ishda ishlatiladigan dastur yoki til (Maple, Python, C#...). Bo'sh bo'lsa AI tanlaydi. */
@@ -31,7 +40,7 @@ export interface Format {
   olcham: number;
   interval: number;
   qogoz: "A4" | "Letter";
-  hoshiya: "muqova" | "teng" | "standart";
+  hoshiya: "muqova" | "teng" | "standart" | "qardu";
   /** Titul varag'i qo'shilsinmi. O'chiq bo'lsa, hujjat mundarijadan boshlanadi. */
   titul: boolean;
   gerb: boolean;
@@ -42,6 +51,8 @@ export interface RejaBob { nomi: string; paragraflar: RejaParagraf[] }
 export interface Reja {
   boblar: RejaBob[];
   ilova: string;
+  /** Faqat BMI: har biri alohida betdan boshlanadi. */
+  ilovalar?: { nomi: string; vazifa: string }[];
   qidiruv: string[];
   kitoblar: { muallif: string; nomi: string }[];
 }
@@ -56,7 +67,7 @@ export interface Versiya { vaqt: number; sabab: string; matn: string; qisqacha: 
 /** O'qituvchi izohidan kelib chiqqan, hali bajarilmagan topshiriq. */
 export interface Tuzatish { bid: string; topshiriq: string }
 
-export type BolimTuri = "kirish" | "paragraf" | "xulosa" | "ilova";
+export type BolimTuri = "kirish" | "paragraf" | "bobxulosa" | "xulosa" | "ilova";
 export type BolimHolati = "kutmoqda" | "yozilmoqda" | "tayyor" | "xato";
 
 export interface Bolim {
@@ -118,6 +129,9 @@ export interface Sozlama {
   uslubQoidasi: string;
   kodniIshgaTushir: boolean;
   oxirgiMalumot: Partial<Malumot>;
+  /** BMI sozlamalari kurs ishinikidan alohida saqlanadi. */
+  bmiTuzilishQoidasi: string;
+  oxirgiBmi: Partial<Malumot>;
 }
 
 export const yangiId = () => crypto.randomUUID();

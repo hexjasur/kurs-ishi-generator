@@ -92,10 +92,12 @@ export async function docxYasa(ish: Ish, rasmYukla: (manba: string) => Promise<R
   const t = (v: string, s: RunSozlama = {}, oldin = 0, keyin = 6) =>
     abz("Titul", run(v, s), `<w:spacing w:before="${tw(oldin)}" w:after="${tw(keyin)}"/>`);
   let x = "";
+  if (f.titul) {
   if (f.gerb && gerb) x += abz("Titul", rasmXml(gerb, 400, 110));
   x += t("O‘ZBEKISTON RESPUBLIKASI OLIY TA’LIM, FAN VA INNOVATSIYALAR VAZIRLIGI", { q: true }, 6);
   if (m.universitet) x += t(tutuq(m.universitet).toUpperCase(), { q: true });
   if (m.fakultet) x += t(`${tutuq(m.fakultet).replace(/\s*fakulteti$/i, "").toUpperCase()} FAKULTETI`, { q: true });
+  if (m.kafedra) x += t(`${tutuq(m.kafedra).replace(/\s*kafedrasi$/i, "").toUpperCase()} KAFEDRASI`, { q: true });
   if (m.yonalish) x += t(`${tutuq(m.yonalish).replace(/\s*yo[‘']?nalishi$/i, "")} yo‘nalishi`);
   if (m.guruh) x += t(`${m.guruh.replace(/[\s-]*guruh.*$/i, "")}-guruh talabasi`);
   x += t(tutuq(m.talaba).toUpperCase(), { q: true });
@@ -106,6 +108,8 @@ export async function docxYasa(ish: Ish, rasmYukla: (manba: string) => Promise<R
   x += abz("Titul", run(`Bajardi: __________ ${tutuq(m.talaba)}`), imzo);
   x += abz("Titul", run(`Qabul qildi: __________ ${tutuq(m.oqituvchi)}`), imzo);
   x += t(`${tutuq(m.shahar)} – ${m.yil}`, { q: true }, f.gerb && gerb ? 110 : 190, 0);
+  }
+  const oldBet = f.titul ? 2 : 1; // asosiy matndan oldingi betlar
 
   // --- Mundarija: maydon (field), Word o'zi aniq betlarni qo'yadi; ichida taxminiy betlar turadi ---
   x += abz("MundarijaNomi", run("MUNDARIJA"));
@@ -113,7 +117,7 @@ export async function docxYasa(ish: Ish, rasmYukla: (manba: string) => Promise<R
   sarlavhalar.forEach((s, i) => {
     const bosh = i ? "" : '<w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-2" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>';
     const oxir = i === sarlavhalar.length - 1 ? '<w:r><w:fldChar w:fldCharType="end"/></w:r>' : "";
-    x += abz(s.t === "h1" ? "TOC1" : "TOC2", `${bosh}<w:hyperlink w:anchor="_Toc${1000 + i}" w:history="1">${run(s.v)}<w:r><w:tab/></w:r>${run(String(sarlavhaBeti[i] + 2))}</w:hyperlink>${oxir}`);
+    x += abz(s.t === "h1" ? "TOC1" : "TOC2", `${bosh}<w:hyperlink w:anchor="_Toc${1000 + i}" w:history="1">${run(s.v)}<w:r><w:tab/></w:r>${run(String(sarlavhaBeti[i] + oldBet))}</w:hyperlink>${oxir}`);
   });
 
   // --- Asosiy matn ---
@@ -154,7 +158,7 @@ export async function docxYasa(ish: Ish, rasmYukla: (manba: string) => Promise<R
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
   const BOSH = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-  const document = `${BOSH}<w:document ${NS}><w:body>${x}<w:sectPr><w:footerReference w:type="default" r:id="futer"/><w:pgSz w:w="${tw(qw)}" w:h="${tw(qh)}"/><w:pgMar w:top="${tw(yu)}" w:right="${tw(ong)}" w:bottom="${tw(pa)}" w:left="${tw(ch)}" w:header="708" w:footer="560" w:gutter="0"/><w:titlePg/></w:sectPr></w:body></w:document>`;
+  const document = `${BOSH}<w:document ${NS}><w:body>${x}<w:sectPr><w:footerReference w:type="default" r:id="futer"/><w:pgSz w:w="${tw(qw)}" w:h="${tw(qh)}"/><w:pgMar w:top="${tw(yu)}" w:right="${tw(ong)}" w:bottom="${tw(pa)}" w:left="${tw(ch)}" w:header="708" w:footer="560" w:gutter="0"/>${f.titul ? "<w:titlePg/>" : ""}</w:sectPr></w:body></w:document>`;
 
   const L = Math.round(240 * f.interval);
   const uslub = (id: string, nom: string, p: string, r = "", asos = "Normal") =>
@@ -168,8 +172,8 @@ export async function docxYasa(ish: Ish, rasmYukla: (manba: string) => Promise<R
     uslub("Heading1", "heading 1", `<w:keepNext/><w:pageBreakBefore/>${sp(0, 12)}${nol}<w:jc w:val="center"/><w:outlineLvl w:val="0"/>`, KB) +
     uslub("Heading2", "heading 2", `<w:keepNext/>${sp(12, 8)}${nol}<w:jc w:val="center"/><w:outlineLvl w:val="1"/>`, KB) +
     uslub("Heading3", "heading 3", `<w:keepNext/>${sp(8, 4)}<w:jc w:val="left"/><w:outlineLvl w:val="2"/>`, KB) +
-    uslub("TOC1", "toc 1", `${tabl}${sp(0, 2, 300)}<w:ind w:left="0" w:right="400" w:firstLine="0"/><w:jc w:val="left"/>`, "<w:b/>") +
-    uslub("TOC2", "toc 2", `${tabl}${sp(0, 2, 300)}<w:ind w:left="340" w:right="400" w:firstLine="0"/><w:jc w:val="left"/>`) +
+    uslub("TOC1", "toc 1", `${tabl}${sp(0, 2, 300)}<w:ind w:left="0" w:right="567" w:firstLine="0"/><w:jc w:val="left"/>`, "<w:b/>") +
+    uslub("TOC2", "toc 2", `${tabl}${sp(0, 2, 300)}<w:ind w:left="964" w:right="567" w:hanging="624"/><w:jc w:val="left"/>`) +
     uslub("Titul", "Titul", `${sp(0, 6, 276)}${nol}<w:jc w:val="center"/>`) +
     uslub("MundarijaNomi", "Mundarija nomi", `<w:pageBreakBefore/>${sp(0, 10)}${nol}<w:jc w:val="center"/>`, "<w:b/>") +
     uslub("Royxat", "Royxat", `${sp(0, 0)}<w:jc w:val="both"/>`) +

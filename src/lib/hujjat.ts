@@ -76,7 +76,7 @@ export function hujjat(ish: Ish): Element[] {
       joriy = b.bob; sanoq = yangi(`${joriy}.`);
       e.push({ t: "h1", v: bobNomi(joriy, ish.reja?.boblar[joriy - 1]?.nomi ?? ""), yangiBet: true });
     }
-    e.push({ t: "h2", v: `${b.raqam}. ${tutuq(b.sarlavha)}` });
+    e.push({ t: "h2", v: `${b.raqam}. ${tutuq(b.sarlavha).toUpperCase()}` });
     qosh(b, sanoq);
   }
   for (const b of bir("xulosa")) { e.push({ t: "h1", v: "XULOSA", yangiBet: true }); qosh(b, yangi("")); }
@@ -89,7 +89,7 @@ export function hujjat(ish: Ish): Element[] {
 
 export const QOGOZ = { A4: [595.3, 841.9], Letter: [612, 792] } as const;
 /** chap, o'ng, yuqori, past (pt) */
-export const HOSHIYA = { teng: [72, 72, 72, 72], standart: [85, 42.5, 56.7, 56.7] } as const;
+export const HOSHIYA = { muqova: [85, 28.35, 70.9, 70.9], teng: [72, 72, 72, 72], standart: [85, 42.5, 56.7, 56.7] } as const;
 
 /** Betlar sonini taxminlaydi. Aniq son Word'da ma'lum bo'ladi, farq odatda 1-3 bet. */
 export function betHisob(elementlar: Element[], f: Format): { bet: number; sarlavhaBeti: number[] } {
@@ -133,10 +133,11 @@ export function betHisob(elementlar: Element[], f: Format): { bet: number; sarla
   return { bet, sarlavhaBeti };
 }
 
-/** Titul va mundarija bilan birga taxminiy umumiy bet soni. */
+/** Mundarija (va titul) bilan birga taxminiy umumiy bet soni. */
 export const jamiBet = (ish: Ish) => {
   const e = hujjat(ish);
-  return e.length ? betHisob(e, ish.malumot.format).bet + 2 : 0;
+  // Mundarija va (yoqilgan bo'lsa) titul
+  return e.length ? betHisob(e, ish.malumot.format).bet + (ish.malumot.format.titul ? 2 : 1) : 0;
 };
 export const bolimBeti = (b: Bolim, ish: Ish) => {
   const e = bolimElementlari(b, ish, { bob: "", jadval: 0, listing: 0, rasm: 0 });

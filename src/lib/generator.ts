@@ -9,7 +9,7 @@ import { pythonBajar, PythonYoq } from "./python";
 import { tahlil } from "./tahlil";
 import { yangiId, type Bolim, type Ish, type Malumot, type Manba, type Reja } from "./turlar";
 
-export const MIN_BET = 30, MAX_BET = 50;
+export const MIN_BET = 35, MAX_BET = 50, MIN_MANBA = 20;
 const SOZ_BET = 235; // TNR 14, 1,5 interval: bir betga taxminan shuncha so'z
 /** Titul, mundarija, kirish, xulosa va adabiyotlarga ketadigan betlar */
 const DOIMIY = { titulMundarija: 2, kirish: 2.5, xulosa: 1.5, adabiyot: 2 };
@@ -123,6 +123,13 @@ export async function tasdiqla(id: string, reja: Reja) {
 }
 
 // ---------------- Manbalar ----------------
+/** AI tanlagani kerakli sondan kam bo'lsa, qolgan topilganlar bilan to'ldiradi. */
+export function manbaToldir<T>(topildi: T[], tanlangan: number[], kerak: number): { royxat: T[]; qoshildi: number } {
+  const royxat = tanlangan.map((n) => topildi[n - 1]);
+  const qoshimcha = topildi.filter((_, i) => !tanlangan.includes(i + 1)).slice(0, Math.max(0, kerak - royxat.length));
+  return { royxat: [...royxat, ...qoshimcha], qoshildi: qoshimcha.length };
+}
+
 async function manbalarniTop(id: string, signal: AbortSignal) {
   const i = ombor.ish(id)!;
   jonliYoz(id, { bosqich: "Adabiyotlar kataloglardan qidirilmoqda" });
@@ -132,18 +139,20 @@ async function manbalarniTop(id: string, signal: AbortSignal) {
   if (signal.aborted) throw new ToxtatildiXato();
   if (topildi.length) {
     jonliYoz(id, { bosqich: "Mavzuga mos adabiyotlar saralanmoqda" });
-    const kerak = Math.max(0, 20 - qolda.length);
-    const tanlangan = await soraJson(id, signal, `Mavzu: ${i.malumot.mavzu}\nFan: ${i.malumot.fan}\n\nQuyidagi manbalardan mavzuga bevosita aloqadorlarini tanla, ko'pi bilan ${kerak} ta. Darsliklarni afzal ko'r, aloqasizini olma.\n\n${topildi.map((m, n) => `${n + 1}. ${m.matn}`).join("\n")}\n\nFaqat JSON: {"tanlangan":[1,2]}`, (v) => {
+    const kerak = Math.max(0, MIN_MANBA - qolda.length);
+    const tanlangan = await soraJson(id, signal, `Mavzu: ${i.malumot.mavzu}\nFan: ${i.malumot.fan}\n\nQuyidagi manbalardan mavzuga eng aloqadorlarini tanla: ${kerak} ta, eng moslari oldinda. Darsliklarni afzal ko'r, aloqasizini olma.\n\n${topildi.map((m, n) => `${n + 1}. ${m.matn}`).join("\n")}\n\nFaqat JSON: {"tanlangan":[1,2]}`, (v) => {
       if (!Array.isArray(v?.tanlangan)) throw new Error("tanlangan ro'yxati yo'q");
       return [...new Set<number>(v.tanlangan.map(Number))].filter((n) => topildi[n - 1]).slice(0, kerak);
     });
-    topildi = tanlangan.map((n) => topildi[n - 1]);
+    const { royxat, qoshildi } = manbaToldir(topildi, tanlangan, kerak);
+    if (qoshildi) xabarlar.push(`${qoshildi} ta manba ${MIN_MANBA} taga yetkazish uchun avtomatik qo'shildi, mavzuga mosligini tekshiring.`);
+    topildi = royxat;
   }
   const kiril = (m: Manba) => /^\p{Script=Cyrillic}/u.test(m.matn);
   const manbalar = [...qolda, ...topildi].sort((a, b) => Number(kiril(a)) - Number(kiril(b)) || a.matn.localeCompare(b.matn));
   await ombor.saqla(id, (x) => ({ ...x, manbalar, manbaIzlandi: true }));
   for (const x of xabarlar) await jurnal(id, x);
-  await jurnal(id, manbalar.length < 10 ? `Atigi ${manbalar.length} ta manba topildi. Adabiyotlar bo'limida o'zingiz qo'shing.` : `${manbalar.length} ta manba tayyor.`);
+  await jurnal(id, manbalar.length < MIN_MANBA ? `Atigi ${manbalar.length} ta manba topildi, kamida ${MIN_MANBA} ta kerak. Adabiyotlar bo'limida o'zingiz qo'shing.` : `${manbalar.length} ta manba tayyor.`);
 }
 
 // ---------------- Bo'lim yozish ----------------

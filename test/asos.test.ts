@@ -3,7 +3,9 @@ import { ichkiAjrat, tahlil, tutuq } from "../src/lib/tahlil";
 import { grafikOqi, grafikSvg, ifoda } from "../src/lib/grafik";
 import { AIZanjir, butunQism, jsonOl, type Hodisa } from "../src/lib/ai";
 import { crossrefMatn, oxshash, qoldaManbalar } from "../src/lib/manbalar";
-import { havolaTekshir, qisqachaAjrat, rejaTekshir } from "../src/lib/generator";
+import { havolaTekshir, manbaToldir, qisqachaAjrat, rejaTekshir } from "../src/lib/generator";
+import { docxYasa } from "../src/lib/docx";
+import JSZip from "jszip";
 import { omml } from "../src/lib/omml";
 import type { Provayder } from "../src/lib/turlar";
 
@@ -136,5 +138,29 @@ describe("AI zanjiri", () => {
     const h: Hodisa[] = [];
     expect((await sora(new AIZanjir(() => [p("openrouter")]), h)).matn).toBe("ha");
     expect(h.some((x) => x.tur === "kutilmoqda")).toBe(true);
+  });
+});
+
+describe("qo'llanma formati", () => {
+  const ish = (titul: boolean): any => ({
+    malumot: { mavzu: "M", fan: "F", talaba: "Ali", guruh: "", universitet: "U", fakultet: "Fizika-matematika", kafedra: "Amaliy matematika", yonalish: "", oqituvchi: "", shahar: "Q", yil: "2026",
+      format: { shrift: "Times New Roman", olcham: 14, interval: 1.5, qogoz: "A4", hoshiya: "muqova", titul, gerb: false } },
+    reja: null, manbalar: [], rasmlar: {},
+    bolimlar: [{ tur: "kirish", matn: "Matn.", natijalar: {}, sarlavha: "Kirish", bob: 0 }],
+  });
+  const xml = async (titul: boolean) => (await JSZip.loadAsync(await docxYasa(ish(titul), async () => { throw new Error("rasm yo'q"); }))).file("word/document.xml")!.async("string");
+
+  it("hoshiyalar chap 3, o'ng 1, yuqori va past 2,5 sm", async () => {
+    expect(await xml(false)).toContain('w:top="1418" w:right="567" w:bottom="1418" w:left="1700"');
+  });
+  it("titulsiz hujjat mundarijadan boshlanadi, titulda kafedra bor", async () => {
+    const yoq = await xml(false), bor = await xml(true);
+    expect(yoq).not.toContain("KURS ISHI");
+    expect(yoq).not.toContain("<w:titlePg/>");
+    expect(bor).toContain("AMALIY MATEMATIKA KAFEDRASI");
+  });
+  it("manbalar kerakli songacha to'ldiriladi", () => {
+    expect(manbaToldir(["a", "b", "c", "d"], [3], 3)).toEqual({ royxat: ["c", "a", "b"], qoshildi: 2 });
+    expect(manbaToldir(["a", "b"], [1, 2], 1).qoshildi).toBe(0);
   });
 });

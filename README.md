@@ -5,12 +5,12 @@ Mavzu, fan va ismingizni kiritasiz, ilova mundarija tuzadi, matnni yozadi, haqiq
 ## Nimalar qiladi
 
 - **Mundarija.** AI rejani mavzuga moslab tuzadi, keyin "ilmiy rahbar" sifatida qayta tekshiradi. Siz tasdiqlaysiz, o'zgartirasiz yoki talab yozib qayta tuzdirasiz.
-- **Hajm.** 30 dan 50 betgacha, odatda 40. Bir bo'lim uzun chiqsa, keyingilari qisqaradi.
+- **Hajm.** 35 dan 50 betgacha, odatda 40. Bir bo'lim uzun chiqsa, keyingilari qisqaradi.
 - **Bir nechta AI.** Gemini, OpenRouter, Claude yoki OpenAI formatidagi boshqa xizmat. Birining limiti tugasa, keyingisi yozilgan joydan davom etadi.
 - **Yo'qolmaydi.** Matn yozilayotganda har soniyada saqlanadi. Internet uzilsa yoki brauzer yopilsa, "Davom ettirish" tugmasini bosasiz.
 - **Haqiqiy adabiyotlar.** Manbalar Crossref va Open Library kataloglaridan olinadi, har birining havolasi bor.
 - **Ishlagan kod.** Python kodi brauzerda chindan bajariladi va natijasi ishga qo'yiladi. Python o'rnatish shart emas.
-- **Word.** Titul, mundarija, Times New Roman 14, interval 1,5, raqamlangan jadval, rasm va listinglar, Word'da tahrirlanadigan formulalar.
+- **Word.** Mundarija (titul ixtiyoriy), hoshiyalar chap 3, o'ng 1 sm, Times New Roman 14, interval 1,5, raqamlangan jadval, rasm va listinglar, Word'da tahrirlanadigan formulalar.
 
 ## O'rnatish
 

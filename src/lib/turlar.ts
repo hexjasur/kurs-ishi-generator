@@ -5,6 +5,7 @@ export interface Malumot {
   guruh: string;
   universitet: string;
   fakultet: string;
+  kafedra: string;
   yonalish: string;
   oqituvchi: string;
   shahar: string;
@@ -26,7 +27,9 @@ export interface Format {
   olcham: number;
   interval: number;
   qogoz: "A4" | "Letter";
-  hoshiya: "teng" | "standart";
+  hoshiya: "muqova" | "teng" | "standart";
+  /** Titul varag'i qo'shilsinmi. O'chiq bo'lsa, hujjat mundarijadan boshlanadi. */
+  titul: boolean;
   gerb: boolean;
 }
 

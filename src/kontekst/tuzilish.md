@@ -31,9 +31,11 @@ Kichik amaliy loyiha (masalan, bitta o'yin yoki dastur yaratish) uchun 2 bob yet
 
 ## Kirish tarkibi (faqat Kirish bo'limida, paragraflarda takrorlanmaydi; shu tartibda, har biri qalin yozuv bilan boshlanadi)
 **Mavzuning dolzarbligi.** 2-3 abzats, mavzuga xos sabablar bilan.
+**Mavzuning o'rganilganlik darajasi.** Faqat berilgan manbalar va ishonchli faktlarga tayan.
 **Tadqiqotning obyekti.** **Tadqiqotning predmeti.** **Tadqiqotning maqsadi.**
 **Tadqiqotning vazifalari:** 4-6 bandli ro'yxat, boblarga mos.
-**Tadqiqotning metodlari.** **Ishning amaliy ahamiyati.** **Kurs ishining tuzilishi.**
+**Tadqiqotning metodlari.** **Ishning ilmiy yangiligi.** O'quv ishi ekanini hisobga olib, oshirib yozma.
+**Ishning ilmiy va amaliy ahamiyati.** **Kurs ishining tuzilishi.**
 
 ## Xulosa tarkibi
 Har bob bo'yicha aniq natijalar raqamlangan ro'yxatda (4-6 band), so'ng ishning cheklovi va davom ettirish yo'nalishi. Yangi ma'lumot kiritilmaydi.

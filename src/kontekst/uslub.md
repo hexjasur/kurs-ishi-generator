@@ -1,5 +1,6 @@
 ## Til va uslub
 - O'zbek tilida, lotin yozuvida, adabiy til qoidalari bo'yicha yoz. Kirill harfi faqat ruscha manba nomida uchraydi.
+- Birinchi shaxs birlikda ("men", "fikrimcha") yozma, "biz" yoki majhul nisbatdan foydalan.
 - Ilmiy, lekin sodda va aniq yoz. Gap uzunligi har xil bo'lsin.
 - Atamani birinchi marta ishlatganda izohla, keyin bir xil ishlat.
 - Umumiy gap o'rniga aniq fakt, formula, misol yoki son keltir.

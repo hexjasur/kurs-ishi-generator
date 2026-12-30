@@ -5,17 +5,22 @@ import type { Format, Malumot } from "../lib/turlar";
 import { Maydon, ot, useOmbor } from "./umumiy";
 
 const ASL: Malumot = {
-  mavzu: "", fan: "", talaba: "", guruh: "", universitet: "Qarshi davlat universiteti", fakultet: "", yonalish: "", oqituvchi: "",
+  mavzu: "", fan: "", talaba: "", guruh: "", universitet: "Qarshi davlat universiteti", fakultet: "Fizika-matematika", kafedra: "Amaliy matematika", yonalish: "", oqituvchi: "",
   shahar: "Qarshi", yil: String(new Date().getFullYear()), dastur: "", talablar: "", tayyorReja: "", manbalar: "", bet: 40, avto: false,
-  format: { shrift: "Times New Roman", olcham: 14, interval: 1.5, qogoz: "A4", hoshiya: "teng", gerb: true },
+  format: { shrift: "Times New Roman", olcham: 14, interval: 1.5, qogoz: "A4", hoshiya: "muqova", titul: false, gerb: true },
 };
 
 export function Yangi() {
   const { sozlama } = useOmbor();
-  const [m, sm] = useState<Malumot>({ ...ASL, ...sozlama.oxirgiMalumot, format: { ...ASL.format, ...sozlama.oxirgiMalumot.format } });
+  const [m, sm] = useState<Malumot>(() => {
+    const eski = sozlama.oxirgiMalumot, format = { ...ASL.format, ...eski.format };
+    // "titul" sozlamasi yo'q eski yozuvlarda hoshiya yangi standartga o'tadi.
+    if (eski.format && !("titul" in eski.format)) format.hoshiya = "muqova";
+    return { ...ASL, ...eski, fakultet: eski.fakultet || ASL.fakultet, bet: Math.max(MIN_BET, eski.bet ?? ASL.bet), format };
+  });
   const qoy = (y: Partial<Malumot>) => sm((e) => ({ ...e, ...y }));
   const fqoy = (y: Partial<Format>) => sm((e) => ({ ...e, format: { ...e.format, ...y } }));
-  const matn = (k: "mavzu" | "fan" | "talaba" | "guruh" | "universitet" | "fakultet" | "yonalish" | "oqituvchi" | "shahar" | "yil" | "dastur", q: { placeholder?: string; required?: boolean } = {}) =>
+  const matn = (k: "mavzu" | "fan" | "talaba" | "guruh" | "universitet" | "fakultet" | "kafedra" | "yonalish" | "oqituvchi" | "shahar" | "yil" | "dastur", q: { placeholder?: string; required?: boolean } = {}) =>
     <input name={k} value={m[k]} onChange={(e) => qoy({ [k]: e.target.value })} {...q} />;
 
   async function yubor(e: React.FormEvent) {
@@ -41,10 +46,11 @@ export function Yangi() {
 
         <h2>Titul varag'i</h2>
         <div className="tur2">
-          <Maydon nom="Familiya, ism, sharif">{matn("talaba", { required: true })}</Maydon>
+          <Maydon nom="Familiya, ism, sharif">{matn("talaba", { required: m.format.titul })}</Maydon>
           <Maydon nom="Guruh">{matn("guruh", { placeholder: "023-40" })}</Maydon>
           <Maydon nom="Universitet">{matn("universitet")}</Maydon>
           <Maydon nom="Fakultet">{matn("fakultet", { placeholder: "Fizika-matematika" })}</Maydon>
+          <Maydon nom="Kafedra">{matn("kafedra", { placeholder: "Amaliy matematika" })}</Maydon>
           <Maydon nom="Yo'nalish">{matn("yonalish", { placeholder: "Amaliy matematika" })}</Maydon>
           <Maydon nom="O'qituvchi" izoh="Bo'sh qolsa, chiziq qoldiriladi.">{matn("oqituvchi")}</Maydon>
           <Maydon nom="Shahar">{matn("shahar")}</Maydon>
@@ -64,7 +70,8 @@ export function Yangi() {
             <Maydon nom="Shrift o'lchami"><select value={m.format.olcham} onChange={(e) => fqoy({ olcham: +e.target.value })}>{[12, 13, 14].map((s) => <option key={s}>{s}</option>)}</select></Maydon>
             <Maydon nom="Qator oralig'i"><select value={m.format.interval} onChange={(e) => fqoy({ interval: +e.target.value })}>{[1, 1.15, 1.5, 2].map((s) => <option key={s} value={s}>{String(s).replace(".", ",")}</option>)}</select></Maydon>
             <Maydon nom="Qog'oz"><select value={m.format.qogoz} onChange={(e) => fqoy({ qogoz: e.target.value as Format["qogoz"] })}><option>A4</option><option>Letter</option></select></Maydon>
-            <Maydon nom="Hoshiyalar"><select value={m.format.hoshiya} onChange={(e) => fqoy({ hoshiya: e.target.value as Format["hoshiya"] })}><option value="teng">Hamma tomondan 2,54 sm</option><option value="standart">Chap 3, o'ng 1,5, yuqori va past 2 sm</option></select></Maydon>
+            <Maydon nom="Hoshiyalar"><select value={m.format.hoshiya} onChange={(e) => fqoy({ hoshiya: e.target.value as Format["hoshiya"] })}><option value="muqova">Chap 3, o'ng 1, yuqori va past 2,5 sm</option><option value="teng">Hamma tomondan 2,54 sm</option><option value="standart">Chap 3, o'ng 1,5, yuqori va past 2 sm</option></select></Maydon>
+            <label className="belgilash"><input type="checkbox" checked={m.format.titul} onChange={(e) => fqoy({ titul: e.target.checked })} /> Titul varag'i qo'shilsin</label>
             <label className="belgilash"><input type="checkbox" checked={m.format.gerb} onChange={(e) => fqoy({ gerb: e.target.checked })} /> Titulda gerb bo'lsin</label>
           </div>
         </details>

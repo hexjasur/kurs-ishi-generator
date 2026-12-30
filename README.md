@@ -2,6 +2,20 @@
 
 Mavzu, fan va ismingizni kiritasiz, ilova mundarija tuzadi, matnni yozadi, haqiqiy adabiyotlarni topadi va tayyor Word faylini beradi. Brauzerda ishlaydi, hamma ma'lumot o'z kompyuteringizda qoladi.
 
+**[Onlayn ochish →](https://hexjasur.github.io/kurs-ishi-generator/)**
+
+![Kurs ishini ko'rish sahifasi](docs/korish.png)
+
+| Bosh sahifa | Yangi ish |
+|---|---|
+| ![Bosh sahifa: API kalit kiritish va ishlar ro'yxati](docs/bosh.png) | ![Yangi ish shakli](docs/yangi-ish.png) |
+
+Qorong'i rejimda ish sahifasi:
+
+![Ish sahifasi: mundarija va matn, qorong'i rejim](docs/ish-qorongi.png)
+
+*Skrinshotlardagi matn namuna uchun qo'lda yozilgan.*
+
 ## Nimalar qiladi
 
 - **Mundarija.** AI rejani mavzuga moslab tuzadi, keyin "ilmiy rahbar" sifatida qayta tekshiradi. Siz tasdiqlaysiz, o'zgartirasiz yoki talab yozib qayta tuzdirasiz.
@@ -10,6 +24,8 @@ Mavzu, fan va ismingizni kiritasiz, ilova mundarija tuzadi, matnni yozadi, haqiq
 - **Yo'qolmaydi.** Matn yozilayotganda har soniyada saqlanadi. Internet uzilsa yoki brauzer yopilsa, "Davom ettirish" tugmasini bosasiz.
 - **Haqiqiy adabiyotlar.** Manbalar Crossref va Open Library kataloglaridan olinadi, har birining havolasi bor.
 - **Ishlagan kod.** Python kodi brauzerda chindan bajariladi va natijasi ishga qo'yiladi. Python o'rnatish shart emas.
+- **Ko'rish.** Butun ishni bitta sahifada o'qiysiz, u yerdan chop etasiz yoki PDF qilasiz.
+- **Light va dark.** Yuqoridagi tugma bilan almashadi.
 - **Word.** Mundarija (titul ixtiyoriy), hoshiyalar chap 3, o'ng 1 sm, Times New Roman 14, interval 1,5, raqamlangan jadval, rasm va listinglar, Word'da tahrirlanadigan formulalar.
 
 ## Onlayn ishlatish
@@ -36,7 +52,7 @@ Manzil: http://localhost:5173. Ishlayotganda qora oynani yopmang.
 
 ## AI kalitini ulash
 
-**Sozlamalar** sahifasida kamida bitta kalit kiriting va **Tekshirish** tugmasini bosing.
+Birinchi ochilganda Gemini kalitini bosh sahifaning o'zida kiritsa bo'ladi. Boshqa xizmatlar uchun **Sozlamalar** sahifasida kalit kiriting va **Tekshirish** tugmasini bosing.
 
 | Xizmat | Kalit qayerdan | Izoh |
 |---|---|---|
@@ -57,7 +73,8 @@ Kalitlar faqat brauzeringizda turadi. Zaxira faylga ham, bu repozitoriyga ham tu
 2. Mundarijani tekshiring va tasdiqlang.
 3. Yozilishini kuzating. Istalgan bo'limni **Tahrirlash** yoki talab yozib **Qayta yozish** mumkin.
 4. Skrinshot qo'yish: **Tahrirlash** rejimida Ctrl+V.
-5. **Word yuklash**. Fayl ochilganda Word maydonlarni yangilashni so'raydi, **Ha (Yes)** ni bosing: mundarijadagi betlar aniq bo'ladi.
+5. **Kurs ishini ko'rish**: tayyor matnni boshidan oxirigacha o'qing.
+6. **Word yuklash**. Fayl ochilganda Word maydonlarni yangilashni so'raydi, **Ha (Yes)** ni bosing: mundarijadagi betlar aniq bo'ladi.
 
 O'qituvchingiz talabi boshqacha bo'lsa, **Sozlamalar → Yozish qoidalari** bo'limida o'zgartiring. AI har safar shu matnni o'qiydi.
 
@@ -74,14 +91,14 @@ O'qituvchingiz talabi boshqacha bo'lsa, **Sozlamalar → Yozish qoidalari** bo'l
 |---|---|
 | "Limit tugadi" | Kuting, ilova o'zi davom etadi. Yoki yana bitta kalit qo'shing |
 | "Port 5173 is already in use" | Ilova boshqa oynada ochiq, avval o'shani yoping |
-| Ishlar ko'rinmayapti | Avvalgi brauzerda va aynan `localhost:5173` manzilida oching |
+| Ishlar ko'rinmayapti | Avvalgi brauzerda va avvalgi manzilda oching. Lokal va onlayn ishlar alohida: **Zaxira** va **Zaxiradan tiklash** bilan ko'chiring |
 | Python muhiti yuklanmadi | Internetni tekshiring, keyin bo'limda "Kodni bajarish" tugmasini bosing |
 
 Brauzer ma'lumotlarini tozalash ishlarni ham o'chiradi. Muhim ishni **Zaxira** tugmasi bilan faylga saqlab qo'ying.
 
 ## Dasturchilar uchun
 
-React, TypeScript va Vite, server yo'q.
+React, TypeScript va Vite, server yo'q. `master`ga push qilinganda GitHub Actions ilovani yig'ib, `gh-pages` branchiga joylaydi.
 
 | Joy | Vazifasi |
 |---|---|

@@ -93,6 +93,7 @@ describe("reja", () => {
   it("yo'q manbaga havolani olib tashlaydi, kodga tegmaydi", () => {
     expect(havolaTekshir("Bor [1, 2]. Yo'q [9]. `a[9]` $x[9]$", 3)).toBe("Bor [1, 2]. Yo'q. `a[9]` $x[9]$");
     expect(qisqachaAjrat("matn\n<qisqacha>q</qisqacha>")).toEqual({ matn: "matn", qisqacha: "q" });
+    expect(qisqachaAjrat("matn\n<qisxacha>q</qisxacha>")).toEqual({ matn: "matn", qisqacha: "q" });
   });
 });
 
@@ -131,6 +132,16 @@ describe("AI zanjiri", () => {
     expect((await sora(z)).matn).toBe("ha");
     await sora(z);
     expect(m).toEqual(["a", "b", "b"]);
+  });
+  it("OpenRouter: matnda qisqa o'ylaydi, rejada to'liq; kunlik limitda uzoq kutadi", async () => {
+    const t: any[] = [];
+    vi.stubGlobal("fetch", async (_: string, i: RequestInit) => { t.push(JSON.parse(String(i.body))); return t.length === 3 ? new Response('{"error":{"message":"Rate limit exceeded: free-models-per-day"}}', { status: 429 }) : oqim([oa("ha", "stop")]); });
+    const z = new AIZanjir(() => [{ ...p("openrouter"), model: "a, b" }]), signal = new AbortController().signal, h: Hodisa[] = [];
+    await sora(z);
+    await z.sora({ tizim: "t", matn: "reja", json: true, signal }, () => {});
+    await sora(z, h);
+    expect(t.map((x) => x.reasoning?.effort)).toEqual(["low", undefined, "low", "low"]);
+    expect(h.find((x) => x.tur === "almashdi")!.matn).toMatch(/Bugungi limit tugadi/);
   });
   it("hammasi band bo'lsa kutib, keyin davom etadi", async () => {
     let n = 0;

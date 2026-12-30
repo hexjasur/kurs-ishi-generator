@@ -33,14 +33,15 @@ export const bobNomi = (n: number, nom: string, til: Til = "uz") => TIL[til].bob
 export interface Sanoq { bob: string; jadval: number; listing: number; rasm: number; formula: number }
 export const yangiSanoq = (bob = ""): Sanoq => ({ bob, jadval: 0, listing: 0, rasm: 0, formula: 0 });
 type Tur = "rasm" | "jadval" | "listing" | "formula";
-const ISHORA = /\{(keyingi|oldingi) (rasm|jadval|listing|formula)\}/g;
+// Model "rasm" o'rniga sxema, skrinshot yoki grafik deb ham yozadi: hammasi rasm sanog'ida.
+const ISHORA = /\{(keyingi|oldingi) (rasm|jadval|listing|formula|sxema|skrinshot|grafik|chizma|diagramma)\}/gi;
 
 export function bolimElementlari(b: Bolim, ish: Pick<Ish, "rasmlar"> & { malumot?: { til?: Til; tur?: IshTuri } }, s: Sanoq): Element[] {
   const til = ish.malumot?.til ?? "uz", y = TIL[til];
   const bmi = ish.malumot?.tur === "bmi", yb = TIL_BMI[til];
   const e: Element[] = [];
   // {keyingi rasm} kabi ishoralar avval raqamga bog'lanadi, bo'lim oxirida shunday raqam haqiqatan borligi tekshirilib, matnga aylanadi.
-  const ishora = (v: Ichki[]): Ichki[] => v.map((i) => (i.t === "matn" && i.v.includes("{") ? { ...i, v: i.v.replace(ISHORA, (_, k: string, t: Tur) => `\u0001${t}:${s[t] + (k === "keyingi" ? 1 : 0)}:${k === "keyingi" ? 1 : 0}\u0001`) } : i));
+  const ishora = (v: Ichki[]): Ichki[] => v.map((i) => (i.t === "matn" && i.v.includes("{") ? { ...i, v: i.v.replace(ISHORA, (_, k: string, x: string) => { const t = (/^(jadval|listing|formula)$/i.test(x) ? x.toLowerCase() : "rasm") as Tur, k1 = /^k/i.test(k) ? 1 : 0; return `\u0001${t}:${s[t] + k1}:${k1}\u0001`; }) } : i));
   const yech = (v: Ichki[]): Ichki[] => v.map((i) => (i.t === "matn" && i.v.includes("\u0001") ? { ...i, v: i.v.replace(/\u0001(\w+):(\d+):(\d)\u0001/g, (_, t: Tur, n: string, k: string) => (+n >= 1 && +n <= s[t] ? yb.havola(t, s.bob + n) : yb.havolasiz(t, k === "1"))) } : i));
   const yozuv = (joy: "jadval" | "listing" | "rasm", nom: string): Element => { const n = `${s.bob}${++s[joy]}`; return { t: "yozuv", joy, n, v: `${y[joy](n)}. ${nom}` }; };
   const rasmYozuv = (nom: string) => e.push(yozuv("rasm", tutuq(nom, til)));

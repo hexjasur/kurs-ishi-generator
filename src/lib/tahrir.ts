@@ -95,6 +95,36 @@ export function joyToldir(matn: string, manba: string, rasm?: { id: string; nom:
 }
 
 /** BMI'ga xos tekshiruvlar: tuzilish, skrinshot joylari, rasm va jadvallarga matnda ishora. */
+/**
+ * Matnda tilga olinmagan rasm va jadvalga ishora qo'shadi: undan oldingi abzats oxiriga "({keyingi rasm})" yoziladi.
+ * "Quyidagi sxemada" kabi raqamsiz iboralar ham ishoraga aylanadi. Kod va formulaga tegilmaydi.
+ */
+export function ishoraTola(s: string): string {
+  const q = s.split(HIMOYA).map((x, i) => (i % 2 ? x : x.replace(/(?<![{\p{L}])(keyingi|quyidagi|oldingi|yuqoridagi)\s+(jadval|rasm|sxema|listing|grafik|diagramma)(?=(?:da|dan|ga|ni|ning)?(?![\p{L}'’ʻ]))/giu,
+    (_, k: string, t: string) => `{${/^[kq]/i.test(k) ? "keyingi" : "oldingi"} ${/^(jadval|listing)$/i.test(t) ? t.toLowerCase() : "rasm"}}`))).join("").split("\n");
+  const narsa: { t: "rasm" | "jadval"; bosh: number; oxir: number }[] = [], abzats: number[] = [];
+  for (let n = 0; n < q.length; n++) {
+    const v = q[n].trim(), bosh = n;
+    if (/^Rasm:/i.test(v)) { let k = n + 1; while (k < q.length && !q[k].trim()) k++; if (/^```/.test(q[k]?.trim() ?? "")) n = k; }
+    const f = q[n].trim().match(/^```(\w*)/);
+    if (f) {
+      while (++n < q.length && !/^```\s*$/.test(q[n].trim()));
+      if (/^(sxema|svg|grafik)$/.test(f[1])) narsa.push({ t: "rasm", bosh, oxir: n });
+    } else if (/^\[(Skrinshot|Rasm)\s*:/i.test(v)) narsa.push({ t: "rasm", bosh, oxir: n });
+    else if (/^Jadval:/i.test(v)) narsa.push({ t: "jadval", bosh, oxir: n });
+    else if (v.startsWith("$$")) { if (!/^\$\$.+\$\$/.test(v)) while (++n < q.length && !q[n].includes("$$")); }
+    else if (/^[\p{L}\p{N}*`"“«(\[{$]/u.test(v) && !/^(Listing:|\d+[.)]\s)/i.test(v)) abzats.push(n);
+  }
+  for (const [n, x] of narsa.entries()) {
+    const oldin = narsa.slice(0, n).findLast((y) => y.t === x.t)?.oxir ?? -1, keyin = narsa.slice(n + 1).find((y) => y.t === x.t)?.bosh ?? q.length;
+    const bor = (a: number, b: number, k: string) => abzats.some((m) => m > a && m < b && q[m].includes(`{${k} ${x.t}}`));
+    if (bor(oldin, x.bosh, "keyingi") || bor(x.oxir, keyin, "oldingi")) continue;
+    const joy = abzats.findLast((m) => m < x.bosh);
+    if (joy !== undefined && joy > oldin) q[joy] = q[joy].trimEnd().replace(/([.:;!?]?)$/, (_, b: string) => ` ({keyingi ${x.t}})${b || "."}`);
+  }
+  return q.join("\n");
+}
+
 function bmiHisobot(ish: Ish, q: (holat: Bandi["holat"], matn: string, bolim?: string) => void) {
   const m = ish.malumot, boblar = ish.reja?.boblar.length ?? 0;
   if (boblar && boblar !== 3) q("ogoh", `Boblar soni ${boblar} ta, odatda 3 ta bo'ladi.`);
@@ -107,6 +137,10 @@ function bmiHisobot(ish: Ish, q: (holat: Bandi["holat"], matn: string, bolim?: s
   const joylar = skrinshotJoylari(ish);
   for (const b of new Set(joylar.map((j) => j.bolim))) q("ogoh", `Skrinshot kutilmoqda: ${b.raqam || b.sarlavha} (${joylar.filter((j) => j.bolim === b).map((j) => j.nom).join("; ")}).`, b.id);
   for (const b of ish.bolimlar) if (tahlil(b.matn).some((x) => x.t === "buzuq")) q("xato", `Chizma o'qilmadi, hujjatga tushmaydi: ${b.raqam || b.sarlavha}. Bo'limni tahrirlang yoki qayta yozing.`, b.id);
+  const bloklar = ish.bolimlar.map((b) => ({ b, x: tahlil(b.matn) }));
+  if (m.dasturTavsifi && ish.bolimlar.every((b) => b.holat === "tayyor") && !bloklar.some(({ x }) => x.some((y) => y.t === "joy" || y.t === "rasm"))) q("ogoh", "Dastur oynalarining birorta ham rasmi yo'q. Kerakli paragrafni tahrirlab, [Skrinshot: nom | izoh] qatorini qo'shing.");
+  const kodli = bloklar.filter(({ b, x }) => (b.bob > 1 || b.tur === "ilova") && x.some((y) => y.t === "kod")).map(({ b }) => b.raqam || b.sarlavha);
+  if (kodli.length) q("ogoh", `Kodni AI yozgan: ${kodli.join(", ")}. O'z dasturingizdagi kod bilan solishtiring yoki almashtiring.`);
   const e = hujjat(ish);
   const matn = e.map((x) => (x.t === "abzats" ? oddiyMatn(x.v) : x.t === "royxat" ? x.v.map(oddiyMatn).join(" ") : "")).join(" ");
   const yozuvlar = e.flatMap((x) => (x.t === "yozuv" && x.joy !== "listing" && !x.n.startsWith("I.") ? // ilovadagilarga ishora shart emas

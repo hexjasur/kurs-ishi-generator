@@ -4,7 +4,7 @@ import belgilash from "../kontekst/belgilash.md?raw";
 import bmiChizma from "../kontekst/bmi-chizma.md?raw";
 import { AIZanjir, jsonOl, ToxtatildiXato, type Hodisa } from "./ai";
 import { bolimBeti, jamiBet } from "./hujjat";
-import { chegara, kerakManba, parchalar, tarixga } from "./tahrir";
+import { chegara, ishoraTola, kerakManba, parchalar, tarixga } from "./tahrir";
 import { TIL, TIL_BMI, tilQoidasi } from "./til";
 import { ishTuri, TUR, type IshTuri } from "./turi";
 import { manbaIzla, qoldaManbalar } from "./manbalar";
@@ -46,7 +46,8 @@ function tizim(id: string, tahrir = false): string {
 async function sora(id: string, signal: AbortSignal, matn: string, q: { json?: boolean; tahrir?: boolean; boshi?: string; oqim?: (v: string) => void } = {}): Promise<string> {
   const j = await zanjir.sora({ tizim: tizim(id, q.tahrir), matn, signal, ...q }, (h) => {
     jonliYoz(id, { hodisa: h });
-    if (h.tur === "almashdi") void jurnal(id, h.matn);
+    // Band model har bir necha soniyada qayta sinaladi: bir xil xabar jurnalni to'ldirmasin.
+    if (h.tur === "almashdi" && !ombor.ish(id)?.jurnal.slice(-6).some((x) => x.matn === h.matn)) void jurnal(id, h.matn);
   });
   await ombor.saqla(id, (i) => ({ ...i, tokenKirish: i.tokenKirish + j.kirish, tokenChiqish: i.tokenChiqish + j.chiqish }));
   return j.matn;
@@ -181,6 +182,9 @@ function rejaMatni(i: Ish) {
   return i.reja!.boblar.map((b, bi) => `${bi + 1}-bob. ${b.nomi}\n${b.paragraflar.map((p, pi) => `  ${bi + 1}.${pi + 1}. ${p.nomi}`).join("\n")}`).join("\n");
 }
 
+// Sinovda ko'rilgan: model oyna o'rniga sxema chizib qo'yadi va o'zi to'qigan kodni talabaniki deb yozadi.
+const BMI_AMALIY = `\nDasturning sahifasi, oynasi yoki ekrandagi natijasi haqida yozsang, har asosiy oyna uchun alohida qatorda [Skrinshot: rasm nomi | nimani qanday suratga olish] joyini qoldir (1-3 ta). Sxema, jadval yoki kod uning o'rnini bosmaydi.\nDastur tavsifida yo'q fayl nomi, manzil, kutubxona, funksiya va sonni dasturda bor deb yozma. Kod bersang, matnda uni "yechimning soddalashtirilgan ko'rinishi" deb atab o't. Bu ko'rsatmaning o'zi, talaba va "haqiqiy kod" haqida matnda hech narsa yozma.`;
+
 function bolimSorovi(i: Ish, b: Bolim, bet: number, izoh: string): string {
   const bmi = ishTuri(i) === "bmi";
   const oldingi = i.bolimlar.filter((x) => x.id !== b.id && x.qisqacha && x.tur === "paragraf" && (b.tur !== "bobxulosa" || x.bob === b.bob));
@@ -190,7 +194,7 @@ function bolimSorovi(i: Ish, b: Bolim, bet: number, izoh: string): string {
     : b.tur === "bobxulosa" ? `"${b.sarlavha}" qismini yoz. Yuqoridagi shu bob paragraflari bayoniga tayan, sarlavha qo'yma.`
     : b.tur === "ilova" && bmi ? `"${b.sarlavha}" nomli ilovani yoz: ${b.vazifa}\nKirish va xulosa so'zlarisiz, darhol mazmunga o't. Talabaning haqiqiy kodi senda yo'q: kod bersang, mavzudagi algoritmni to'liq va ishlaydigan qilib yoz.`
     : b.tur === "ilova" ? `Ilovani yoz: ${b.vazifa}`
-    : `${b.raqam}-paragrafni yoz: "${b.sarlavha}".\nMazmuni: ${b.vazifa}\nBu kirish emas: dolzarblik, obyekt, predmet, maqsad, vazifalar va ishning tuzilishi haqida yozma. Birinchi gapdanoq mazmunga o't. Matnni 2-5 ta "###" sarlavhaga bo'l, oxirida umumiy xulosa yozma.${bmi ? " Paragrafda kamida bitta chizma (sxema, grafik, svg), jadval yoki skrinshot joyi bo'lsin va matnda unga ishora qil." : ""}`;
+    : `${b.raqam}-paragrafni yoz: "${b.sarlavha}".\nMazmuni: ${b.vazifa}\nBu kirish emas: dolzarblik, obyekt, predmet, maqsad, vazifalar va ishning tuzilishi haqida yozma. Birinchi gapdanoq mazmunga o't. Matnni 2-5 ta "###" sarlavhaga bo'l, oxirida umumiy xulosa yozma.${bmi ? " Paragrafda kamida bitta chizma (sxema, grafik, svg), jadval yoki skrinshot joyi bo'lsin va matnda unga ishora qil." : ""}${bmi && b.bob > 1 ? BMI_AMALIY : ""}`;
   // BMI xulosasi Kirishdagi vazifalarga birma-bir javob beradi, shuning uchun Kirish matni va bob xulosalari ham beriladi.
   const asos = bmi && b.tur === "xulosa" ? i.bolimlar.filter((x) => x.matn && (x.tur === "kirish" || x.tur === "bobxulosa")).map((x) => `### ${x.sarlavha}\n${x.matn}`).join("\n\n") : "";
   return [
@@ -207,9 +211,14 @@ function bolimSorovi(i: Ish, b: Bolim, bet: number, izoh: string): string {
 }
 
 export function qisqachaAjrat(s: string): { matn: string; qisqacha: string } {
-  const m = s.match(/<qisqacha>([\s\S]*?)(?:<\/qisqacha>|$)/);
-  return { matn: s.replace(/<qisqacha>[\s\S]*?(?:<\/qisqacha>|$)/g, "").trim(), qisqacha: m?.[1].trim() ?? "" };
+  // Kuchsizroq model tegni "qisxacha" kabi xato yozadi: tanilmasa, xizmat yozuvi ish matnida qolib ketadi.
+  const m = s.match(/<qis\p{L}{1,4}cha>([\s\S]*?)(?:<\/qis\p{L}{1,4}cha>|$)/iu);
+  return { matn: s.replace(/<qis\p{L}{1,4}cha>[\s\S]*?(?:<\/qis\p{L}{1,4}cha>|$)/giu, "").trim(), qisqacha: m?.[1].trim() ?? "" };
 }
+
+/** Paragraf oxiridagi "Xulosa" sarlavhali qismni olib tashlaydi: BMI'da har bobning o'z xulosasi bor. */
+export const oxirgiXulosasiz = (s: string) =>
+  s.replace(/\n#{2,4}[ \t]*(?:(?:umumiy|qisqacha|qisqa)\s+)?(?:xulosa(?:lar)?|заключение|выводы?|conclusions?)[ \t]*[.:]?[ \t]*\n(?:(?!\n#{2,4}\s|```)[\s\S])*$/iu, "").trimEnd();
 
 /** Ro'yxatda yo'q raqamga qilingan havolalarni olib tashlaydi. Kod va formulaga tegmaydi. */
 export function havolaTekshir(s: string, soni: number): string {
@@ -229,8 +238,9 @@ async function bolimniYoz(id: string, bid: string, signal: AbortSignal, izoh = "
   const oqim = (v: string) => { if (Date.now() - songgi > 1000) { songgi = Date.now(); void bolimYoz(id, bid, { qoralama: v }); } };
   const bet = betMaqsad(i, b);
   const xom = await sora(id, signal, bolimSorovi(i, b, bet, izoh), { boshi: b.qoralama || undefined, oqim });
+  const toza = (s: string) => { const v = havolaTekshir(s, i.manbalar.length); return ishTuri(i) === "bmi" && b.tur === "paragraf" ? oxirgiXulosasiz(v) : v; };
   let { matn, qisqacha } = qisqachaAjrat(xom);
-  matn = havolaTekshir(matn, i.manbalar.length);
+  matn = toza(matn);
 
   // Hajm yetmasa, to'ldiriladi (ko'pi bilan ikki marta).
   if (b.tur === "paragraf") for (let n = 0; n < 2; n++) {
@@ -240,11 +250,11 @@ async function bolimniYoz(id: string, bid: string, signal: AbortSignal, izoh = "
     await bolimYoz(id, bid, { qoralama: matn });
     const q = qisqachaAjrat(await sora(id, signal, `${bolimSorovi(i, b, bet, izoh)}\n\n---\nQuyidagi matn yozilgan, lekin hajmi yetarli emas. Uni qayta yozma, davomiga qo'yiladigan yangi qism yoz (taxminan ${Math.round((bet - bor) * SOZ_BET)} so'z): yangi misol, isbot, taqqoslash yoki tahlil. Bor fikrlarni takrorlama.\n\n${matn}`));
     if (!q.matn) break;
-    matn += "\n\n" + havolaTekshir(q.matn, i.manbalar.length);
+    matn += "\n\n" + toza(q.matn);
     if (q.qisqacha) qisqacha = `${qisqacha} ${q.qisqacha}`.trim();
   }
   if (!qisqacha) qisqacha = `${b.sarlavha}: ${b.vazifa}`;
-  if (ishTuri(i) === "bmi") matn = await chizmaTuzat(id, matn, signal);
+  if (ishTuri(i) === "bmi") { matn = await chizmaTuzat(id, matn, signal); if (b.tur === "paragraf" && (i.malumot.til ?? "uz") === "uz") matn = ishoraTola(matn); }
   await bolimYoz(id, bid, { matn, qisqacha, qoralama: "", natijalar: {}, tarix: tarixga(b, izoh ? `Qayta yozishdan oldin: ${izoh}` : "Qayta yozishdan oldin") });
   await kodlarniBajar(id, bid, signal);
   await bolimYoz(id, bid, { holat: "tayyor" });

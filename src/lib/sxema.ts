@@ -20,7 +20,9 @@ export function sxemaOqi(json: string): Sxema | null {
     });
     const boglar: Bog[] = (Array.isArray(s.boglar) ? s.boglar : []).map((b: any) => (Array.isArray(b) ? { dan: String(b[0]), ga: String(b[1]), yozuv: String(b[2] ?? "") } : { dan: String(b?.dan), ga: String(b?.ga), yozuv: String(b?.yozuv ?? "") }))
       .filter((b: Bog) => bor.has(b.dan) && bor.has(b.ga) && b.dan !== b.ga);
-    if (tugunlar.length < 2 || tugunlar.length > 30 || !boglar.length) return null;
+    // Baza jadvali yolg'iz yoki bog'siz ham ma'noli, oddiy sxemada esa kamida ikki tugun va bog' kerak.
+    const jadvallar = tugunlar.length > 0 && tugunlar.every((t) => t.shakl === "jadval");
+    if (tugunlar.length > 30 || (!jadvallar && (tugunlar.length < 2 || !boglar.length))) return null;
     return { nom: String(s.nom ?? "Sxema"), yonalish: s.yonalish === "ong" ? "ong" : "past", tugunlar, boglar };
   } catch { return null; }
 }

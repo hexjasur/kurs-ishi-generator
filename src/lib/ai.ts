@@ -10,7 +10,7 @@ export class ToxtatildiXato extends Error { constructor() { super("To'xtatildi")
 
 export const PROVAYDER: Record<ProvayderTuri, { nomi: string; manzil: string; model: string; kalitJoyi: string; izoh: string; narx?: { narxKirish: number; narxChiqish: number } }> = {
   gemini: { nomi: "Google Gemini", manzil: "https://generativelanguage.googleapis.com", model: "gemini-4-hydrogen, gemini-flash-latest, gemini-3.8-flash, gemini-3.6-flash, gemini-flash-lite-latest", kalitJoyi: "https://aistudio.google.com/apikey", izoh: "Gmail hisobi bilan kalit olinadi, limitli bepul rejimi bor." },
-  openrouter: { nomi: "OpenRouter", manzil: "https://openrouter.ai/api/v1", model: "openrouter/free", kalitJoyi: "https://openrouter.ai/settings/keys", izoh: "Bitta kalit bilan ko'p model. “:free” bilan tugagan modellar bepul, lekin kunlik limiti bor.", narx: { narxKirish: 0, narxChiqish: 0 } },
+  openrouter: { nomi: "OpenRouter", manzil: "https://openrouter.ai/api/v1", model: "particle-ai/particle-1:free, z-ai/glm-5.3:free, google/gemma-4-31b-it:free", kalitJoyi: "https://openrouter.ai/settings/keys", izoh: "Bitta kalit bilan ko'p model. “:free” bilan tugagan modellar bepul, lekin kunlik limiti bor.", narx: { narxKirish: 0, narxChiqish: 0 } },
 };
 
 interface Sorov { tizim: string; matn: string; json?: boolean; signal: AbortSignal; oqim?: (jami: string) => void; boshi?: string }
@@ -29,7 +29,7 @@ function httpXato(holat: number, tana: string, bosh?: Headers): AIXato {
   if (holat === 404) return new AIXato("model", `Model topilmadi: ${xabar}`);
   // "limit: 0" bepul rejimda bu model umuman yo'qligini bildiradi, kutish foydasiz
   if (holat === 429 && /limit: 0\b/.test(xabar)) return new AIXato("model", "Bu model bepul kalitda ochiq emas");
-  if (holat === 429 && /PerDay/i.test(tana)) return new AIXato("limit", "Bugungi limit tugadi", Math.max(kutish, 1800));
+  if (holat === 429 && /per-?day/i.test(tana)) return new AIXato("limit", "Bugungi limit tugadi", Math.max(kutish, 1800));
   if (holat === 429) return new AIXato("limit", `Limit tugadi: ${xabar}`, kutish);
   if (holat === 408 || holat >= 500) return new AIXato("server", `Server xatosi (${holat}): ${xabar}`, kutish);
   return new AIXato("sorov", `So'rov rad etildi (${holat}): ${xabar}`);
@@ -86,7 +86,9 @@ async function gemini(p: Provayder, s: Sorov, belgi: () => void): Promise<Javob>
 async function openai(p: Provayder, s: Sorov, belgi: () => void): Promise<Javob> {
   const j: Javob = { matn: "", tugadi: false, kirish: 0, chiqish: 0 };
   const manzil = (p.manzil || PROVAYDER[p.tur].manzil).replace(/\/+$/, "");
-  const tana = { model: p.model, stream: true, stream_options: { include_usage: true }, messages: [{ role: "system", content: s.tizim }, { role: "user", content: s.matn }] };
+  const tana = { model: p.model, stream: true, stream_options: { include_usage: true }, messages: [{ role: "system", content: s.tizim }, { role: "user", content: s.matn }],
+    // Bepul modellar bitta bo'lim oldidan 4 daqiqagacha o'ylaydi. Matn uchun qisqa o'ylash yetadi, reja va saralashda to'liq qoladi.
+    ...(!s.json && { reasoning: { effort: "low" } }) };
   for await (const e of sse(`${manzil}/chat/completions`, { method: "POST", signal: s.signal, headers: { "content-type": "application/json", ...(p.kalit && { authorization: `Bearer ${p.kalit}` }) }, body: JSON.stringify(tana) })) {
     belgi();
     if (e.error) throw httpXato(Number(e.error.code) || 500, JSON.stringify(e));

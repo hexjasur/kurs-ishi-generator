@@ -76,7 +76,7 @@ Birinchi ochilganda Gemini kalitini bosh sahifaning o'zida kiritsa bo'ladi. Open
 | Xizmat | Kalit qayerdan | Izoh |
 |---|---|---|
 | Gemini | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Gmail hisobi yetadi. Bepul rejimi limitli |
-| OpenRouter | [openrouter.ai/keys](https://openrouter.ai/keys) | Bepul modellari bor, kunlik limitli |
+| OpenRouter | [openrouter.ai/keys](https://openrouter.ai/keys) | Bepul modellari bor. Hisobga pul solinmagan bo'lsa, kuniga 50 ta so'rov |
 
 Model maydonida vergul bilan bir nechta model turadi: biri band yoki limiti tugagan bo'lsa, ilova keyingisiga o'tadi. Bepul Gemini kalitida Pro modellari ochiq emas.
 

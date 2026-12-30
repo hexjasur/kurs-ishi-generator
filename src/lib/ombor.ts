@@ -35,6 +35,8 @@ export const ombor = {
     if (s) s.provayderlar = s.provayderlar.filter((p) => p.tur in PROVAYDER);
     // Eski standart: bitta modelga tayanish. U band bo'lsa, ish to'xtab qolardi.
     for (const p of s?.provayderlar ?? []) if (p.tur === "gemini" && p.model === "gemini-flash-latest") p.model = PROVAYDER.gemini.model;
+    // openrouter/free har so'rovda tasodifiy model beradi, o'zbekchasi yaroqsizlari ham tushadi.
+    for (const p of s?.provayderlar ?? []) if (p.tur === "openrouter" && p.model === "openrouter/free") p.model = PROVAYDER.openrouter.model;
     // Narx maydoni keyin qo'shilgan: eski sozlamalarga standart qiymat beriladi.
     for (const p of s?.provayderlar ?? []) if (p.narxKirish === undefined && p.model === PROVAYDER[p.tur].model) Object.assign(p, PROVAYDER[p.tur].narx);
     xabar({ ishlar: ishlar.sort((a, b) => b.yaratilgan - a.yaratilgan), sozlama: { ...ASL, ...s }, tayyor: true });

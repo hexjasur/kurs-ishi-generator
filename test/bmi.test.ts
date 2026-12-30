@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
 import { docxYasa } from "../src/lib/docx";
-import { betTaqsimla, rejaTekshir } from "../src/lib/generator";
+import { betTaqsimla, oxirgiXulosasiz, rejaTekshir } from "../src/lib/generator";
 import { hujjat, jamiBet, type Element } from "../src/lib/hujjat";
 import { ASL_QOIDA } from "../src/lib/ombor";
 import { svgOlcham, svgTozala } from "../src/lib/svg";
 import { sxemaOqi, sxemaSvg } from "../src/lib/sxema";
 import { oddiyMatn, tahlil } from "../src/lib/tahlil";
-import { chegara, hisobot, joyToldir, kerakManba, skrinshotJoylari } from "../src/lib/tahrir";
+import { chegara, hisobot, ishoraTola, joyToldir, kerakManba, skrinshotJoylari } from "../src/lib/tahrir";
 import { titulQatorlari } from "../src/lib/titul";
 import { ishTuri, ishYoli } from "../src/lib/turi";
 import type { Bolim, Ish } from "../src/lib/turlar";
@@ -124,6 +124,7 @@ describe("chizmalar", () => {
       expect(new DOMParser().parseFromString(v, "image/svg+xml").querySelector("parsererror")).toBeNull();
     }
     expect(sxemaOqi('{"tugunlar":[{"id":"a","matn":"A"}],"boglar":[]}')).toBeNull();
+    expect(sxemaSvg(sxemaOqi('{"nom":"J","tugunlar":[{"id":"a","matn":"talabalar","maydonlar":["id: int (PK)"]}]}')!)).toContain("id: int (PK)");
   });
   it("SVG'dan skript, hodisa va tashqi havola olib tashlanadi", () => {
     const v = svgTozala('<svg viewBox="0 0 200 100" onload="x()"><script>alert(1)</script><rect width="10" height="5" onclick="x()" fill="url(http://a)"/><image href="http://a"/><foreignObject><b>x</b></foreignObject><text x="1" y="2">A &amp; B</text></svg>')!;
@@ -132,5 +133,17 @@ describe("chizmalar", () => {
     expect(svgOlcham(v)).toEqual({ en: 900, boy: 450 });
     expect(svgTozala("<svg><rect/></svg>")).toBeNull();
     expect(tahlil('Rasm: Chizma nomi\n\n```svg\n<svg viewBox="0 0 9 5"><path d="M0 0"/></svg>\n```')[0]).toMatchObject({ t: "svg", nom: "Chizma nomi" });
+  });
+  it("tilga olinmagan rasm va jadvalga ishora qo'shiladi", () => {
+    const sx = "```sxema\n{}\n```", jd = "Jadval: N\n| a |\n|---|\n| b |";
+    expect(ishoraTola(`Birinchi.\n\n${sx}\n\nUmumiysi {keyingi rasm}da.\n\n${sx}`)).toBe(`Birinchi ({keyingi rasm}).\n\n${sx}\n\nUmumiysi {keyingi rasm}da.\n\n${sx}`);
+    expect(ishoraTola(`Tarkibi quyidagi sxemada berilgan.\n\n${sx}\n\nKeyingi jadvalda va keyingi jadvallarda \`keyingi rasm\`.\n\n${jd}`)).toBe(`Tarkibi {keyingi rasm}da berilgan.\n\n${sx}\n\n{keyingi jadval}da va keyingi jadvallarda \`keyingi rasm\`.\n\n${jd}`);
+    const bor = `### S\n\n${jd}\n\n{oldingi jadval}dan ko'rinadi.`; // ishora keyin turibdi
+    expect(ishoraTola(bor)).toBe(bor);
+    expect(ishoraTola(`Oyna:\n\n[Skrinshot: Jurnal | izoh]\n[Skrinshot: Hisobot | izoh]`)).toBe(`Oyna ({keyingi rasm}):\n\n[Skrinshot: Jurnal | izoh]\n[Skrinshot: Hisobot | izoh]`);
+  });
+  it("paragraf oxiridagi ortiqcha xulosa olib tashlanadi, o'rtadagisi qoladi", () => {
+    expect(oxirgiXulosasiz("### A\nmatn\n\n### Xulosa\n\nBir gap.\n\nIkki gap.")).toBe("### A\nmatn");
+    for (const s of ["### Xulosa\nmatn\n\n### B\nmatn", "matn\n### Xulosa chiqarish qoidalari\nmatn", "matn\n### Xulosa\n```sxema\n{}\n```"]) expect(oxirgiXulosasiz(s)).toBe(s);
   });
 });

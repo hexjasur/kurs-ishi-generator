@@ -7,6 +7,7 @@ import { tahlil } from "../lib/tahlil";
 import { yangiId, type Bolim, type Ish } from "../lib/turlar";
 import { qoldaManbalar } from "../lib/manbalar";
 import { Korinish } from "./Korinish";
+import { Sahifalar } from "./Sahifalar";
 import { RejaTahrir } from "./RejaTahrir";
 import { HOLAT, Sanoq, useJonli, useWord } from "./umumiy";
 
@@ -89,7 +90,7 @@ export function IshOyna({ ish }: { ish: Ish }) {
 
 function Butun({ ish }: { ish: Ish }) {
   const e = useMemo(() => hujjat(ish), [ish]);
-  return <Korinish elementlar={e} />;
+  return <Sahifalar elementlar={e} ish={ish} />;
 }
 
 function BolimOyna({ ish, b, band }: { ish: Ish; b: Bolim; band: boolean }) {

@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import { hujjat } from "../lib/hujjat";
 import type { Ish } from "../lib/turlar";
-import { Korinish } from "./Korinish";
+import { Sahifalar } from "./Sahifalar";
 import { useWord } from "./umumiy";
 
 export function Korish({ ish }: { ish: Ish }) {
@@ -21,7 +21,7 @@ export function Korish({ ish }: { ish: Ish }) {
         )}
         {xabar && <p className="ogoh" role="status">{xabar}</p>}
       </div>
-      {e.length ? <Korinish elementlar={e} /> : <p className="xira">Hali matn yozilmagan.</p>}
+      {e.length ? <Sahifalar elementlar={e} ish={ish} /> : <p className="xira">Hali matn yozilmagan.</p>}
     </main>
   );
 }

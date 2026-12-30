@@ -37,6 +37,7 @@ export function Bosh() {
               <div className="nomi">
                 <a href={"#/ish/" + i.id}><strong>{i.malumot.mavzu}</strong></a>
                 <span className="xira">{[i.malumot.fan, i.malumot.talaba, i.malumot.guruh].filter(Boolean).join(" · ")}</span>
+                <span className="xira">Sarflangan token: {(i.tokenKirish + i.tokenChiqish).toLocaleString("ru")}{i.tokenKirish + i.tokenChiqish > 0 && ` (kirish ${i.tokenKirish.toLocaleString("ru")}, chiqish ${i.tokenChiqish.toLocaleString("ru")})`}</span>
               </div>
               <span className="xira">{jonli[i.id] ? "Ishlayapti" : HOLAT[i.holat]}{i.bolimlar.length > 0 && i.holat !== "tayyor" && ` ${t}/${i.bolimlar.length}`}</span>
               {i.bolimlar.some((b) => b.matn) && <a className="tugma" href={`#/ish/${i.id}/korish`}>Ko'rish</a>}

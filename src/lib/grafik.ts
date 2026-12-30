@@ -81,11 +81,11 @@ function qadamlar(a: number, b: number, n = 6): number[] {
   for (let k = Math.ceil(a / q - 1e-9); k * q <= b + q * 1e-9; k++) v.push(k * q);
   return v;
 }
-const son = (v: number) => Number(v.toPrecision(6)).toString().replace(".", ",");
 
 export const GRAFIK_EN = 900, GRAFIK_BOY = 520;
 
-export function grafikSvg(g: Grafik): string {
+export function grafikSvg(g: Grafik, til = "uz"): string {
+  const son = (v: number) => { const s = Number(v.toPrecision(6)).toString(); return til === "en" ? s : s.replace(".", ","); };
   const W = GRAFIK_EN, H = GRAFIK_BOY, L = 85, R = 25, T = 25 + 26 * Math.ceil(g.chiziqlar.length / 2), B = 70;
   const ustun = g.tur === "ustun";
   const toifa = ustun ? [...new Set(g.chiziqlar.flatMap((c) => (c.nuqtalar ?? []).map((n) => String(n[0]))))] : [];

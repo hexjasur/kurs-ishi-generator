@@ -4,6 +4,7 @@ import { Yangi } from "./Yangi";
 import { IshOyna } from "./IshOyna";
 import { Korish } from "./Korish";
 import { SozlamaOyna } from "./SozlamaOyna";
+import { Namuna, Namunalar } from "./Namunalar";
 import { useOmbor, useYol } from "./umumiy";
 
 function Rejim() {
@@ -23,7 +24,8 @@ export function Ilova() {
   const { tayyor, ishlar } = useOmbor();
   const [, ishId, korish] = yol.match(/^\/ish\/([^/]+)(\/korish)?$/) ?? [];
   const ish = ishlar.find((i) => i.id === ishId);
-  const menyu = [["/", "Ishlarim"], ["/yangi", "Yangi ish"], ["/sozlama", "Sozlamalar"]];
+  const namuna = yol.match(/^\/namuna\/([\w-]+)$/)?.[1];
+  const menyu = [["/", "Ishlarim"], ["/yangi", "Yangi ish"], ["/namunalar", "Namunalar"], ["/sozlama", "Sozlamalar"]];
   return (
     <div className="sahifa">
       <header className="tepa">
@@ -39,8 +41,11 @@ export function Ilova() {
       {!tayyor ? <main><p>Yuklanmoqda…</p></main>
         : yol === "/yangi" ? <Yangi />
         : yol === "/sozlama" ? <SozlamaOyna />
+        : yol === "/namunalar" ? <Namunalar />
+        : namuna ? <Namuna key={namuna} nom={namuna} />
         : ish ? (korish ? <Korish key={ish.id} ish={ish} /> : <IshOyna key={ish.id} ish={ish} />)
         : <Bosh />}
+      <footer className="ostki">Reklamasiz. Ro'yxatdan o'tish shart emas. Ishlaringiz faqat shu brauzerda saqlanadi.</footer>
     </div>
   );
 }

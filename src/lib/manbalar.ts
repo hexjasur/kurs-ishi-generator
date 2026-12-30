@@ -37,6 +37,8 @@ export function crossrefMatn(m: any): string | null {
   return `${kim.replace(/\.$/, "")}. ${nom.replace(/\.$/, "")}${joy}${m.volume ? ` Vol. ${m.volume}` : ""}${m.issue ? `, No. ${m.issue}` : ""}${m.volume || m.issue ? "." : ""}${m.page ? ` P. ${m.page}.` : ""}${m.DOI ? ` DOI: ${m.DOI}` : ""}`;
 }
 
+const kitobMatn = (d: any) => `${d.author_name.slice(0, 3).join(", ")}. ${d.title}. — ${d.publisher?.[0] ? d.publisher[0] + ", " : ""}${d.first_publish_year}.`;
+
 /** Bir vaqtda ko'pi bilan uchta so'rov: tez, lekin bepul kataloglarni qiynamaydi. */
 async function parallel<T>(v: T[], f: (x: T) => Promise<void>) {
   const navbat = [...v];
@@ -56,7 +58,7 @@ export async function manbaIzla(reja: Reja, signal: AbortSignal, xabar: (s: stri
       const muallif = k.muallif.split(",")[0].replace(/\b\p{Lu}\./gu, "").trim();
       const j = await json(`https://openlibrary.org/search.json?${new URLSearchParams({ title: k.nomi, author: muallif, limit: "3", fields: "title,author_name,first_publish_year,publisher,key" })}`, signal);
       const d = j.docs?.find((d: any) => d.author_name?.length && d.first_publish_year && Math.max(oxshash(k.nomi, d.title), oxshash(d.title, k.nomi)) >= 0.6 && oxshash(muallif, d.author_name.join(" ")) > 0);
-      if (d) qosh(`${d.author_name.slice(0, 3).join(", ")}. ${d.title}. — ${d.publisher?.[0] ? d.publisher[0] + ", " : ""}${d.first_publish_year}.`, `https://openlibrary.org${d.key}`);
+      if (d) qosh(kitobMatn(d), `https://openlibrary.org${d.key}`);
     } catch { xato.kitob++; }
   });
   await parallel(reja.qidiruv.slice(0, 8), async (s) => {
@@ -77,3 +79,21 @@ export async function manbaIzla(reja: Reja, signal: AbortSignal, xabar: (s: stri
 export const qoldaManbalar = (matn: string): Manba[] =>
   matn.split("\n").map((q) => q.replace(/^\s*(?:\d+[.)]|[-•])\s*/, "").trim()).filter(Boolean)
     .map((q) => ({ id: yangiId(), matn: q, havola: q.match(/https?:\/\/\S+/)?.[0] ?? "", tur: "qolda" }));
+
+/** Manbani almashtirish uchun: bitta so'rov bo'yicha ikkala katalogdan qidiradi. */
+export async function katalogIzla(sorov: string, signal: AbortSignal): Promise<Manba[]> {
+  const [maqola, kitob] = await Promise.allSettled([
+    json(`https://api.crossref.org/works?${new URLSearchParams({ "query.bibliographic": sorov, rows: "8", select: "title,author,issued,container-title,publisher,DOI,volume,issue,page,type" })}`, signal),
+    json(`https://openlibrary.org/search.json?${new URLSearchParams({ q: sorov, limit: "8", fields: "title,author_name,first_publish_year,publisher,key" })}`, signal),
+  ]);
+  if (maqola.status === "rejected" && kitob.status === "rejected") throw new Error("Kataloglar javob bermadi, birozdan keyin urinib ko'ring.");
+  const v: Manba[] = [];
+  if (kitob.status === "fulfilled") for (const d of kitob.value.docs ?? []) {
+    if (d.author_name?.length && d.first_publish_year) v.push({ id: yangiId(), matn: kitobMatn(d), havola: `https://openlibrary.org${d.key}`, tur: "topilgan" });
+  }
+  if (maqola.status === "fulfilled") for (const m of maqola.value.message.items) {
+    const matn = crossrefMatn(m);
+    if (matn) v.push({ id: yangiId(), matn, havola: `https://doi.org/${m.DOI}`, tur: "topilgan" });
+  }
+  return v;
+}

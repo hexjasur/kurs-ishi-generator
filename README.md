@@ -25,6 +25,14 @@ Qorong'i rejimda ish sahifasi:
 - **Haqiqiy adabiyotlar.** Manbalar Crossref va Open Library kataloglaridan olinadi, har birining havolasi bor.
 - **Ishlagan kod.** Python kodi brauzerda chindan bajariladi va natijasi ishga qo'yiladi. Python o'rnatish shart emas.
 - **Ko'rish.** Butun ishni bitta sahifada o'qiysiz, u yerdan chop etasiz yoki PDF qilasiz.
+- **Manbalar.** O'chirish, tahrirlash, katalogdan almashtirish. O'chirilganda matndagi havolalar o'zi qayta raqamlanadi.
+- **Bo'lim tarixi.** Qayta yozish yoki tahrirdan oldingi 10 tagacha variant saqlanadi va qaytariladi.
+- **Parchani qayta yozish.** Faqat tanlangan abzats AI'ga yuboriladi.
+- **O'qituvchi izohlari.** AI izohlarni bo'limlarga taqsimlaydi, siz tasdiqlaysiz, keyin tuzatadi.
+- **Tekshiruv hisoboti.** Hajm, manbalar, havolalar, kod va titul tekshiriladi, token sarflanmaydi.
+- **Til.** O'zbek (standart), rus yoki ingliz.
+- **Smeta.** Yozishdan oldin taxminiy token va narx ko'rsatiladi.
+- **Namunalar.** bitta to'liq va 3 ta qisqa tayyor ish.
 - **Light va dark.** Yuqoridagi tugma bilan almashadi.
 - **Word.** Mundarija (titul ixtiyoriy), hoshiyalar chap 3, o'ng 1 sm, Times New Roman 14, interval 1,5, raqamlangan jadval, rasm va listinglar, Word'da tahrirlanadigan formulalar.
 
@@ -94,7 +102,7 @@ O'qituvchingiz talabi boshqacha bo'lsa, **Sozlamalar → Yozish qoidalari** bo'l
 | Ishlar ko'rinmayapti | Avvalgi brauzerda va avvalgi manzilda oching. Lokal va onlayn ishlar alohida: **Zaxira** va **Zaxiradan tiklash** bilan ko'chiring |
 | Python muhiti yuklanmadi | Internetni tekshiring, keyin bo'limda "Kodni bajarish" tugmasini bosing |
 
-Brauzer ma'lumotlarini tozalash ishlarni ham o'chiradi. Muhim ishni **Zaxira** tugmasi bilan faylga saqlab qo'ying.
+Brauzer ma'lumotlarini tozalash ishlarni ham o'chiradi. Bosh sahifadagi **Hammasini zaxiralash** tugmasi barcha ishlarni bitta faylga saqlaydi. Muhim ishni **Zaxira** tugmasi bilan faylga saqlab qo'ying.
 
 ## Dasturchilar uchun
 

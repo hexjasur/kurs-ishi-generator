@@ -3,6 +3,7 @@
 import type { Bolim, Format, Ish } from "./turlar";
 import { ichkiAjrat, oddiyMatn, tahlil, tutuq, type Ichki } from "./tahlil";
 import { grafikSvg, type Grafik } from "./grafik";
+import { TIL, type Til } from "./til";
 
 export type Element =
   | { t: "h1"; v: string; yangiBet: boolean }
@@ -19,18 +20,19 @@ export type Element =
   | { t: "manbalar"; v: string[] };
 
 const RIM = ["", "I", "II", "III", "IV", "V", "VI"];
-export const bobNomi = (n: number, nom: string) => `${RIM[n]}-BOB. ${tutuq(nom).toUpperCase()}`;
+export const bobNomi = (n: number, nom: string, til: Til = "uz") => TIL[til].bob(RIM[n], tutuq(nom, til).toUpperCase());
 
 interface Sanoq { bob: string; jadval: number; listing: number; rasm: number }
 
-export function bolimElementlari(b: Bolim, ish: Pick<Ish, "rasmlar">, s: Sanoq): Element[] {
+export function bolimElementlari(b: Bolim, ish: Pick<Ish, "rasmlar"> & { malumot?: { til?: Til } }, s: Sanoq): Element[] {
+  const til = ish.malumot?.til ?? "uz", y = TIL[til];
   const e: Element[] = [];
-  const raqam = (tur: "jadval" | "listing" | "rasm") => `${s.bob}${++s[tur]}-${tur}`;
-  const rasmYozuv = (nom: string) => e.push({ t: "yozuv", joy: "rasm", v: `${raqam("rasm")}. ${tutuq(nom)}` });
+  const raqam = (tur: "jadval" | "listing" | "rasm") => y[tur](`${s.bob}${++s[tur]}`);
+  const rasmYozuv = (nom: string) => e.push({ t: "yozuv", joy: "rasm", v: `${raqam("rasm")}. ${tutuq(nom, til)}` });
   // AI bo'lim nomini matn boshida takrorlab qo'ysa ("Xulosa", "Ilova: ..."), tashlab yuboriladi.
-  const toza = (v: string) => tutuq(v).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/^\d+/, "");
-  const ortiqcha = (v: string) => toza(v) === toza(b.sarlavha) || (b.tur === "ilova" && /^\s*ilova\b/i.test(v) && v.length < 250);
-  for (const x of tahlil(b.matn)) {
+  const toza = (v: string) => tutuq(v, til).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/^\d+/, "");
+  const ortiqcha = (v: string) => toza(v) === toza(b.sarlavha) || (b.tur === "ilova" && /^\s*(ilova|приложение|appendix)/i.test(v) && v.length < 250);
+  for (const x of tahlil(b.matn, til)) {
     switch (x.t) {
       case "sarlavha": {
         if (!e.length && ortiqcha(oddiyMatn(x.v))) break;
@@ -43,7 +45,7 @@ export function bolimElementlari(b: Bolim, ish: Pick<Ish, "rasmlar">, s: Sanoq):
       case "jadval":
         e.push({ t: "yozuv", joy: "jadval", v: `${raqam("jadval")}. ${x.nom}` }, { t: "jadval", v: x.v });
         break;
-      case "grafik": e.push({ t: "svg", v: grafikSvg(x.g as Grafik) }); rasmYozuv(x.g.nom); break;
+      case "grafik": e.push({ t: "svg", v: grafikSvg(x.g as Grafik, til) }); rasmYozuv(x.g.nom); break;
       case "rasm":
         if (ish.rasmlar[x.id]) { e.push({ t: "rasm", v: ish.rasmlar[x.id] }); rasmYozuv(x.nom); }
         break;
@@ -53,10 +55,10 @@ export function bolimElementlari(b: Bolim, ish: Pick<Ish, "rasmlar">, s: Sanoq):
         const n = b.natijalar[x.v];
         if (n && !n.xato) {
           if (n.chiqish.trim()) {
-            e.push({ t: "abzats", v: ichkiAjrat("**Dastur natijasi:**") }, { t: "kod", v: n.chiqish.trimEnd(), til: "natija" });
+            e.push({ t: "abzats", v: ichkiAjrat(`**${y.natija}**`, til) }, { t: "kod", v: n.chiqish.trimEnd(), til: "natija" });
           }
-          for (const r of n.rasmlar) { e.push({ t: "rasm", v: r }); rasmYozuv(x.nom ? `${x.nom}: dastur chizgan grafik` : "Dastur chizgan grafik"); }
-          if (n.izoh) for (const a of n.izoh.split(/\n{2,}/)) e.push({ t: "abzats", v: ichkiAjrat(a.trim()) });
+          for (const r of n.rasmlar) { e.push({ t: "rasm", v: r }); rasmYozuv(x.nom ? `${x.nom}: ${y.grafik.toLowerCase()}` : y.grafik); }
+          if (n.izoh) for (const a of n.izoh.split(/\n{2,}/)) e.push({ t: "abzats", v: ichkiAjrat(a.trim(), til) });
         }
       }
     }
@@ -66,24 +68,25 @@ export function bolimElementlari(b: Bolim, ish: Pick<Ish, "rasmlar">, s: Sanoq):
 
 export function hujjat(ish: Ish): Element[] {
   const e: Element[] = [];
+  const til = ish.malumot.til ?? "uz", y = TIL[til];
   const bir = (tur: Bolim["tur"]) => ish.bolimlar.filter((b) => b.tur === tur);
   const qosh = (b: Bolim, s: Sanoq) => { for (const x of bolimElementlari(b, ish, s)) e.push(x); };
   const yangi = (bob: string): Sanoq => ({ bob, jadval: 0, listing: 0, rasm: 0 });
-  for (const b of bir("kirish")) { e.push({ t: "h1", v: "KIRISH", yangiBet: true }); qosh(b, yangi("")); }
+  for (const b of bir("kirish")) { e.push({ t: "h1", v: y.kirish.toUpperCase(), yangiBet: true }); qosh(b, yangi("")); }
   let joriy = 0, sanoq = yangi("");
   for (const b of bir("paragraf")) {
     if (b.bob !== joriy) {
       joriy = b.bob; sanoq = yangi(`${joriy}.`);
-      e.push({ t: "h1", v: bobNomi(joriy, ish.reja?.boblar[joriy - 1]?.nomi ?? ""), yangiBet: true });
+      e.push({ t: "h1", v: bobNomi(joriy, ish.reja?.boblar[joriy - 1]?.nomi ?? "", til), yangiBet: true });
     }
-    e.push({ t: "h2", v: `${b.raqam}. ${tutuq(b.sarlavha).toUpperCase()}` });
+    e.push({ t: "h2", v: `${b.raqam}. ${tutuq(b.sarlavha, til).toUpperCase()}` });
     qosh(b, sanoq);
   }
-  for (const b of bir("xulosa")) { e.push({ t: "h1", v: "XULOSA", yangiBet: true }); qosh(b, yangi("")); }
+  for (const b of bir("xulosa")) { e.push({ t: "h1", v: y.xulosa.toUpperCase(), yangiBet: true }); qosh(b, yangi("")); }
   if (ish.manbalar.length) {
-    e.push({ t: "h1", v: "FOYDALANILGAN ADABIYOTLAR", yangiBet: true }, { t: "manbalar", v: ish.manbalar.map((m) => m.matn) });
+    e.push({ t: "h1", v: y.adabiyot.toUpperCase(), yangiBet: true }, { t: "manbalar", v: ish.manbalar.map((m) => m.matn) });
   }
-  for (const b of bir("ilova")) { e.push({ t: "h1", v: "ILOVA", yangiBet: true }); qosh(b, yangi("I.")); }
+  for (const b of bir("ilova")) { e.push({ t: "h1", v: y.ilova.toUpperCase(), yangiBet: true }); qosh(b, yangi("I.")); }
   return e;
 }
 

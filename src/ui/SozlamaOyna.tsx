@@ -62,6 +62,11 @@ function Prov({ p, tartib, ozgar, yuqori, past }: { p: Provayder; tartib: number
         <Maydon nom="API kalit"><input type="password" autoComplete="off" name={"kalit-" + p.tur} value={p.kalit} onChange={(e) => ozgar({ kalit: e.target.value.trim() })} /></Maydon>
         <Maydon nom="Model" izoh="Vergul bilan bir nechta yozsa bo'ladi: biri band bo'lsa, keyingisi ishlaydi."><input name={"model-" + p.tur} value={p.model} onChange={(e) => ozgar({ model: e.target.value.trimStart() })} /></Maydon>
       </div>
+      <div className="tur2">
+        {([["narxKirish", "Narx: 1 mln kirish tokeni, $"], ["narxChiqish", "Narx: 1 mln chiqish tokeni, $"]] as const).map(([k, nom]) => (
+          <Maydon key={k} nom={nom}><input type="number" min={0} step="any" value={p[k] ?? ""} placeholder="ixtiyoriy" onChange={(e) => ozgar({ [k]: e.target.value === "" ? undefined : Math.max(0, +e.target.value) })} /></Maydon>
+        ))}
+      </div>
       {p.tur === "moslashuvchan" && <Maydon nom="Manzil (base URL)"><input value={p.manzil} placeholder="https://api.groq.com/openai/v1" onChange={(e) => ozgar({ manzil: e.target.value.trim() })} /></Maydon>}
       <div className="qator">
         <button className="tugma" onClick={() => void bajar("Tekshirilmoqda…", () => sinab(p))}>Tekshirish</button>

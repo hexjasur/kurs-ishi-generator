@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { rasmYukla } from "../lib/docx";
-import { kodBajar, MAX_BET, MIN_BET, qaytaYoz, rejaTuz, toxtat, yozdir } from "../lib/generator";
+import { kodBajar, qaytaYoz, rejaTuz, toxtat, yozdir } from "../lib/generator";
 import { bolimBeti, bolimElementlari, hujjat, jamiBet } from "../lib/hujjat";
 import { ombor } from "../lib/ombor";
 import { tahlil } from "../lib/tahlil";
 import { yangiId, type Bolim, type Ish } from "../lib/turlar";
-import { qoldaManbalar } from "../lib/manbalar";
+import { chegara, tarixga, tiklash } from "../lib/tahrir";
+import { ManbaOyna } from "./Manbalar";
+import { Parchalar } from "./Parchalar";
+import { Hisobot, Izohlar } from "./Tekshiruv";
 import { Korinish } from "./Korinish";
 import { Sahifalar } from "./Sahifalar";
 import { RejaTahrir } from "./RejaTahrir";
@@ -33,6 +36,7 @@ export function IshOyna({ ish }: { ish: Ish }) {
   }, [yozilayotgan?.id]);
 
   const h = jonli?.hodisa;
+  const [MIN_BET, MAX_BET] = chegara(ish.malumot.bet);
   return (
     <main>
       <div>
@@ -74,11 +78,15 @@ export function IshOyna({ ish }: { ish: Ish }) {
               </div>
             ))}
             <button aria-pressed={tanlangan === "manbalar"} onClick={() => och("manbalar")}>Adabiyotlar ({ish.manbalar.length})</button>
+            <button aria-pressed={tanlangan === "tekshiruv"} onClick={() => och("tekshiruv")}>Tekshiruv hisoboti</button>
+            <button aria-pressed={tanlangan === "izohlar"} onClick={() => och("izohlar")}>O'qituvchi izohlari{ish.tuzatishlar?.length ? ` (${ish.tuzatishlar.length})` : ""}</button>
             <button aria-pressed={tanlangan === "jurnal"} onClick={() => och("jurnal")}>Jurnal</button>
           </details>
           <div className="asos" ref={asos}>
             {bolim ? <BolimOyna key={bolim.id} ish={ish} b={bolim} band={!!jonli} />
-              : tanlangan === "manbalar" ? <ManbaOyna key={ish.manbalar.length} ish={ish} />
+              : tanlangan === "manbalar" ? <ManbaOyna ish={ish} band={!!jonli} />
+              : tanlangan === "tekshiruv" ? <Hisobot ish={ish} och={och} />
+              : tanlangan === "izohlar" ? <Izohlar ish={ish} band={!!jonli} />
               : tanlangan === "jurnal" ? <ul className="jurnal">{[...ish.jurnal].reverse().map((j, i) => <li key={i}><time>{new Date(j.vaqt).toLocaleTimeString("uz")}</time> {j.matn}</li>)}</ul>
               : <Butun ish={ish} />}
           </div>
@@ -96,6 +104,7 @@ function Butun({ ish }: { ish: Ish }) {
 function BolimOyna({ ish, b, band }: { ish: Ish; b: Bolim; band: boolean }) {
   const [matn, sm] = useState<string | null>(null);
   const [izoh, si] = useState("");
+  const [parchaRejim, sp] = useState(false);
   const maydon = useRef<HTMLTextAreaElement>(null);
   const matnHozir = b.holat === "yozilmoqda" && b.qoralama ? b.qoralama : b.matn || b.qoralama;
   const el = useMemo(() => bolimElementlari({ ...b, matn: matnHozir.replace(/<qisqacha>[\s\S]*$/, "") }, ish, { bob: b.bob ? `${b.bob}.` : "", jadval: 0, listing: 0, rasm: 0 }), [b, matnHozir, ish.rasmlar]);
@@ -117,7 +126,7 @@ function BolimOyna({ ish, b, band }: { ish: Ish; b: Bolim; band: boolean }) {
   if (matn !== null) return (
     <div>
       <div className="qator">
-        <button className="tugma asosiy" onClick={async () => { await ombor.saqla(ish.id, (i) => ({ ...i, bolimlar: i.bolimlar.map((x) => (x.id === b.id ? { ...x, matn, qoralama: "", holat: matn.trim() ? "tayyor" : "kutmoqda", xato: "" } : x)) })); sm(null); }}>Saqlash</button>
+        <button className="tugma asosiy" onClick={async () => { await ombor.saqla(ish.id, (i) => ({ ...i, bolimlar: i.bolimlar.map((x) => (x.id === b.id ? { ...x, matn, tarix: tarixga(x, "Qo'lda tahrirdan oldin"), qoralama: "", holat: matn.trim() ? "tayyor" : "kutmoqda", xato: "" } : x)) })); sm(null); }}>Saqlash</button>
         <button className="tugma" onClick={() => sm(null)}>Bekor qilish</button>
         <label className="tugma">Rasm qo'shish<input type="file" accept="image/*" hidden onChange={(e) => { void rasmQosh(e.target.files?.[0]); e.target.value = ""; }} /></label>
         <span className="xira">Skrinshotni Ctrl+V bilan ham qo'ysa bo'ladi.</span>
@@ -134,29 +143,30 @@ function BolimOyna({ ish, b, band }: { ish: Ish; b: Bolim; band: boolean }) {
         <div className="qator">
           {ishgaKod > 0 && <button className="tugma" disabled={band} onClick={() => void kodBajar(ish.id, b.id)}>Kodni bajarish ({ishgaKod})</button>}
           <button className="tugma" disabled={band} onClick={() => sm(b.matn)}>Tahrirlash</button>
+          {b.matn && <button className="tugma" aria-pressed={parchaRejim} onClick={() => sp(!parchaRejim)}>{parchaRejim ? "Oddiy ko'rinish" : "Parchani qayta yozish"}</button>}
         </div>
       </div>
       {b.xato && <p className="ogoh xatoli">{b.xato}</p>}
       {xatolar.map((n, i) => <details className="ogoh" key={i}><summary>Python kodi xato berdi, natijasi ishga kirmaydi</summary><pre>{n.xato}</pre></details>)}
-      {el.length ? <Korinish elementlar={el} /> : <p className="xira">{b.holat === "yozilmoqda" ? "Birinchi satrlar kutilmoqda…" : b.vazifa || "Hali yozilmagan."}</p>}
+      {parchaRejim && b.matn && b.holat !== "yozilmoqda" ? <Parchalar key={b.matn} ish={ish} b={b} band={band} /> : el.length ? <Korinish elementlar={el} /> : <p className="xira">{b.holat === "yozilmoqda" ? "Birinchi satrlar kutilmoqda…" : b.vazifa || "Hali yozilmagan."}</p>}
       {b.matn && (
         <form className="qator" onSubmit={(e) => { e.preventDefault(); void qaytaYoz(ish.id, b.id, izoh); si(""); }}>
           <input aria-label="Qayta yozish talabi" value={izoh} onChange={(e) => si(e.target.value)} placeholder="Nimani o'zgartirish kerak? Masalan: ko'proq misol qo'sh" />
           <button className="tugma" disabled={band}>Qayta yozish</button>
         </form>
       )}
-    </div>
-  );
-}
-
-function ManbaOyna({ ish }: { ish: Ish }) {
-  const [matn, sm] = useState("");
-  return (
-    <div>
-      <p className="xira">Manbalar Crossref va Open Library kataloglaridan topilgan. Topshirishdan oldin havolasini ochib tekshiring. Matnda [3] kabi havolalar shu tartibga bog'langan, shuning uchun yangisi oxiriga qo'shiladi.</p>
-      <ol className="manbalar">{ish.manbalar.map((m) => <li key={m.id}>{m.matn} {m.havola && <a href={m.havola} target="_blank" rel="noreferrer">Ochish</a>}</li>)}</ol>
-      <textarea aria-label="Yangi manbalar" rows={4} value={matn} onChange={(e) => sm(e.target.value)} placeholder="Yangi manbalar, har qatorda bittadan" />
-      <button className="tugma" disabled={!matn.trim()} onClick={() => { void ombor.saqla(ish.id, (i) => ({ ...i, manbalar: [...i.manbalar, ...qoldaManbalar(matn)] })); sm(""); }}>Qo'shish</button>
+      {!!b.tarix?.length && (
+        <details className="tarix">
+          <summary>Tarix ({b.tarix.length} ta eski variant)</summary>
+          {b.tarix.map((v, n) => (
+            <details key={v.vaqt + "-" + n}>
+              <summary>{new Date(v.vaqt).toLocaleString("ru")} · {v.sabab}</summary>
+              <button className="tugma" disabled={band} onClick={() => void ombor.saqla(ish.id, (i) => ({ ...i, bolimlar: i.bolimlar.map((x) => (x.id === b.id ? tiklash(x, n) : x)) }))}>Shu variantni qaytarish</button>
+              <pre className="eski">{v.matn}</pre>
+            </details>
+          ))}
+        </details>
+      )}
     </div>
   );
 }

@@ -1,0 +1,26 @@
+[
+ {
+  "nom": "maple-matritsalar",
+  "mavzu": "Maple tizimida matritsalar bilan ishlash",
+  "fan": "Kompyuterli Mat Tizimlari",
+  "bet": 49
+ },
+ {
+  "nom": "kvadrat-tenglamalar",
+  "mavzu": "Kvadrat tenglamalarni yechish usullari va ularning Python dasturlash tilida tatbiqi",
+  "fan": "Algoritmlash va dasturlash",
+  "bet": 15
+ },
+ {
+  "nom": "python-kalkulyator",
+  "mavzu": "Python dasturlash tilida oddiy kalkulyator dasturini yaratish",
+  "fan": "Dasturlash asoslari",
+  "bet": 15
+ },
+ {
+  "nom": "oila-byudjeti",
+  "mavzu": "Oila byudjetini rejalashtirish va uni tahlil qilish usullari",
+  "fan": "Iqtisodiyot nazariyasi",
+  "bet": 13
+ }
+]

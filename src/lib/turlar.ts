@@ -110,7 +110,7 @@ export interface Ish {
   tuzatishEslatma?: string;
 }
 
-export type ProvayderTuri = "claude" | "gemini" | "openrouter" | "moslashuvchan";
+export type ProvayderTuri = "gemini" | "openrouter";
 export interface Provayder {
   id: string;
   tur: ProvayderTuri;

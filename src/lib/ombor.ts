@@ -11,7 +11,7 @@ const baza = () => (ochilgan ??= openDB("kurs-ishi", 1, { upgrade(d) { d.createO
 
 const prov = (tur: ProvayderTuri): Provayder => ({ id: tur, tur, kalit: "", model: PROVAYDER[tur].model, manzil: "", yoqilgan: true, ...PROVAYDER[tur].narx });
 export const ASL_QOIDA = { tuzilishQoidasi: tuzilish, uslubQoidasi: uslub, bmiTuzilishQoidasi: bmiTuzilish };
-const ASL: Sozlama = { provayderlar: (["gemini", "openrouter", "claude", "moslashuvchan"] as const).map(prov), ...ASL_QOIDA, kodniIshgaTushir: true, oxirgiMalumot: {}, oxirgiBmi: {} };
+const ASL: Sozlama = { provayderlar: (["gemini", "openrouter"] as const).map(prov), ...ASL_QOIDA, kodniIshgaTushir: true, oxirgiMalumot: {}, oxirgiBmi: {} };
 
 type Tinglovchi = () => void;
 const tinglovchilar = new Set<Tinglovchi>();
@@ -31,6 +31,8 @@ export const ombor = {
       if (i.holat === "yozilmoqda") i.holat = "toxtagan";
       for (const b of i.bolimlar) if (b.holat === "yozilmoqda") b.holat = "kutmoqda";
     }
+    // Olib tashlangan provayderlar (Claude API, OpenAI formati) eski sozlamalarda qolgan bo'lishi mumkin.
+    if (s) s.provayderlar = s.provayderlar.filter((p) => p.tur in PROVAYDER);
     // Eski standart: bitta modelga tayanish. U band bo'lsa, ish to'xtab qolardi.
     for (const p of s?.provayderlar ?? []) if (p.tur === "gemini" && p.model === "gemini-flash-latest") p.model = PROVAYDER.gemini.model;
     // Narx maydoni keyin qo'shilgan: eski sozlamalarga standart qiymat beriladi.

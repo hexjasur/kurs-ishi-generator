@@ -68,7 +68,6 @@ function Prov({ p, tartib, ozgar, yuqori, past }: { p: Provayder; tartib: number
           <Maydon key={k} nom={nom}><input type="number" min={0} step="any" value={p[k] ?? ""} placeholder="ixtiyoriy" onChange={(e) => ozgar({ [k]: e.target.value === "" ? undefined : Math.max(0, +e.target.value) })} /></Maydon>
         ))}
       </div>
-      {p.tur === "moslashuvchan" && <Maydon nom="Manzil (base URL)"><input value={p.manzil} placeholder="https://api.groq.com/openai/v1" onChange={(e) => ozgar({ manzil: e.target.value.trim() })} /></Maydon>}
       <div className="qator">
         <button className="tugma" onClick={() => void bajar("Tekshirilmoqda…", () => sinab(p))}>Tekshirish</button>
         <button className="tugma" onClick={() => void bajar("Yuklanmoqda…", async () => { const m = await modellar(p); sr(m); return `${m.length} ta model topildi. Ro'yxatdan qo'shing.`; })}>Modellar ro'yxati</button>

@@ -112,7 +112,7 @@ describe("AI zanjiri", () => {
       return ++n === 1 ? oqim([oa("Birinchi abzats.\n\nIkkin")], true) : oqim([oa("Ikkinchi abzats.", "stop")]);
     });
     const h: Hodisa[] = [];
-    const j = await sora(new AIZanjir(() => [p("gemini"), p("openrouter"), p("moslashuvchan")]), h);
+    const j = await sora(new AIZanjir(() => [p("gemini"), p("openrouter"), { ...p("openrouter"), id: "ikkinchi" }]), h);
     expect(j.matn).toBe("Birinchi abzats.\n\nIkkinchi abzats.");
     expect(tanalar[2]).toContain("Birinchi abzats.");
     expect(h.filter((x) => x.tur === "almashdi")).toHaveLength(2);

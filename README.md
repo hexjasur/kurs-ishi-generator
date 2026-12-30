@@ -20,7 +20,7 @@ Qorong'i rejimda ish sahifasi:
 
 - **Mundarija.** AI rejani mavzuga moslab tuzadi, keyin "ilmiy rahbar" sifatida qayta tekshiradi. Siz tasdiqlaysiz, o'zgartirasiz yoki talab yozib qayta tuzdirasiz.
 - **Hajm.** 35 dan 50 betgacha, odatda 40. Bir bo'lim uzun chiqsa, keyingilari qisqaradi.
-- **Bir nechta AI.** Gemini, OpenRouter, Claude yoki OpenAI formatidagi boshqa xizmat. Birining limiti tugasa, keyingisi yozilgan joydan davom etadi.
+- **Bir nechta AI.** Gemini va OpenRouter. Birining limiti tugasa, keyingisi yozilgan joydan davom etadi.
 - **Yo'qolmaydi.** Matn yozilayotganda har soniyada saqlanadi. Internet uzilsa yoki brauzer yopilsa, "Davom ettirish" tugmasini bosasiz.
 - **Haqiqiy adabiyotlar.** Manbalar Crossref va Open Library kataloglaridan olinadi, har birining havolasi bor.
 - **Ishlagan kod.** Python kodi brauzerda chindan bajariladi va natijasi ishga qo'yiladi. Python o'rnatish shart emas.
@@ -71,18 +71,16 @@ Manzil: http://localhost:5173. Ishlayotganda qora oynani yopmang.
 
 ## AI kalitini ulash
 
-Birinchi ochilganda Gemini kalitini bosh sahifaning o'zida kiritsa bo'ladi. Boshqa xizmatlar uchun **Sozlamalar** sahifasida kalit kiriting va **Tekshirish** tugmasini bosing.
+Birinchi ochilganda Gemini kalitini bosh sahifaning o'zida kiritsa bo'ladi. OpenRouter uchun **Sozlamalar** sahifasida kalit kiriting va **Tekshirish** tugmasini bosing.
 
 | Xizmat | Kalit qayerdan | Izoh |
 |---|---|---|
 | Gemini | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Gmail hisobi yetadi. Bepul rejimi limitli |
 | OpenRouter | [openrouter.ai/keys](https://openrouter.ai/keys) | Bepul modellari bor, kunlik limitli |
-| Claude API | [platform.claude.com](https://platform.claude.com) | Alohida to'lanadi, claude.ai obunasi bu yerga o'tmaydi |
-| Boshqa | Xizmatning o'z sayti | Groq, DeepSeek, Ollama va hokazo |
 
 Model maydonida vergul bilan bir nechta model turadi: biri band yoki limiti tugagan bo'lsa, ilova keyingisiga o'tadi. Bepul Gemini kalitida Pro modellari ochiq emas.
 
-Kamida ikkita kalit kiriting, shunda limit tugaganda yozish to'xtamaydi. Yaxshiroq sifat kerak bo'lsa, "Modellar ro'yxati" tugmasi bilan kuchliroq modelni tanlang.
+Ikkala kalitni ham kiriting, shunda limit tugaganda yozish to'xtamaydi. Yaxshiroq sifat kerak bo'lsa, "Modellar ro'yxati" tugmasi bilan kuchliroq modelni tanlang.
 
 Kalitlar faqat brauzeringizda turadi. Zaxira faylga ham, bu repozitoriyga ham tushmaydi.
 

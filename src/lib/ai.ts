@@ -1,5 +1,4 @@
 // AI provayderlar zanjiri. Biri ishlamasa (limit, tarmoq, kalit), keyingisi davom ettiradi.
-import Anthropic from "@anthropic-ai/sdk";
 import type { Provayder, ProvayderTuri } from "./turlar";
 
 export type XatoTuri = "kalit" | "model" | "limit" | "server" | "tarmoq" | "rad" | "sorov";
@@ -12,8 +11,6 @@ export class ToxtatildiXato extends Error { constructor() { super("To'xtatildi")
 export const PROVAYDER: Record<ProvayderTuri, { nomi: string; manzil: string; model: string; kalitJoyi: string; izoh: string; narx?: { narxKirish: number; narxChiqish: number } }> = {
   gemini: { nomi: "Google Gemini", manzil: "https://generativelanguage.googleapis.com", model: "gemini-4-hydrogen, gemini-flash-latest, gemini-3.8-flash, gemini-3.6-flash, gemini-flash-lite-latest", kalitJoyi: "https://aistudio.google.com/apikey", izoh: "Gmail hisobi bilan kalit olinadi, limitli bepul rejimi bor." },
   openrouter: { nomi: "OpenRouter", manzil: "https://openrouter.ai/api/v1", model: "openrouter/free", kalitJoyi: "https://openrouter.ai/settings/keys", izoh: "Bitta kalit bilan ko'p model. “:free” bilan tugagan modellar bepul, lekin kunlik limiti bor.", narx: { narxKirish: 0, narxChiqish: 0 } },
-  claude: { nomi: "Claude API", manzil: "https://api.anthropic.com", model: "claude-opus-5-6", kalitJoyi: "https://platform.claude.com/settings/keys", izoh: "Alohida to'lanadi, claude.ai obunasi bu yerda ishlamaydi.", narx: { narxKirish: 4, narxChiqish: 20 } },
-  moslashuvchan: { nomi: "Boshqa (OpenAI formatida)", manzil: "", model: "", kalitJoyi: "", izoh: "Groq, DeepSeek, Ollama va OpenAI formatidagi boshqa xizmatlar." },
 };
 
 interface Sorov { tizim: string; matn: string; json?: boolean; signal: AbortSignal; oqim?: (jami: string) => void; boshi?: string }
@@ -104,34 +101,6 @@ async function openai(p: Provayder, s: Sorov, belgi: () => void): Promise<Javob>
   return j;
 }
 
-const claudeMijoz = (p: Provayder) =>
-  // Ilova faqat egasining kompyuterida ishlaydi va kalit uning o'ziniki, shuning uchun brauzerdan chaqirish joiz.
-  new Anthropic({ apiKey: p.kalit, baseURL: p.manzil || undefined, dangerouslyAllowBrowser: true, maxRetries: 0 });
-
-async function claude(p: Provayder, s: Sorov, belgi: () => void): Promise<Javob> {
-  const j: Javob = { matn: "", tugadi: false, kirish: 0, chiqish: 0 };
-  try {
-    const oqim = claudeMijoz(p).messages.stream({
-      model: p.model, max_tokens: MAX_TOKEN,
-      system: [{ type: "text", text: s.tizim, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: s.matn }],
-    }, { signal: s.signal });
-    oqim.on("streamEvent", belgi);
-    oqim.on("text", (d) => { j.matn += d; s.oqim?.(j.matn); });
-    const x = await oqim.finalMessage();
-    if (x.stop_reason === "refusal") throw new AIXato("rad", "Claude so'rovni rad etdi");
-    j.tugadi = x.stop_reason === "end_turn";
-    j.kirish = x.usage.input_tokens + (x.usage.cache_read_input_tokens ?? 0) + (x.usage.cache_creation_input_tokens ?? 0);
-    j.chiqish = x.usage.output_tokens;
-    return j;
-  } catch (e) {
-    if (e instanceof Anthropic.APIUserAbortError || e instanceof AIXato) throw e;
-    if (e instanceof Anthropic.APIConnectionError) throw new AIXato("tarmoq", "Claude serveriga ulanib bo'lmadi");
-    if (e instanceof Anthropic.APIError) throw httpXato(e.status ?? 500, JSON.stringify(e.error ?? { error: { message: e.message } }), e.headers);
-    throw e;
-  }
-}
-
 async function bitta(p: Provayder, s: Sorov): Promise<Javob> {
   const ich = new AbortController();
   let jim = false, taymer = 0 as unknown as ReturnType<typeof setTimeout>;
@@ -141,7 +110,7 @@ async function bitta(p: Provayder, s: Sorov): Promise<Javob> {
   if (s.signal.aborted) ich.abort();
   belgi(p.tur === "gemini" ? BIRINCHI : JIMLIK);
   try {
-    const fn = p.tur === "gemini" ? gemini : p.tur === "claude" ? claude : openai;
+    const fn = p.tur === "gemini" ? gemini : openai;
     const j = await fn(p, { ...s, signal: ich.signal }, () => belgi());
     if (!j.matn.trim()) throw new AIXato("server", "Bo'sh javob keldi");
     return j;
@@ -190,7 +159,7 @@ export class AIZanjir {
     let kesildi = 0, sorovXato = 0;
     const xatolar = new Map<string, string>();
     for (;;) {
-      const bor = this.olish().filter((p) => p.yoqilgan && (p.kalit || p.tur === "moslashuvchan")).flatMap(yoyish);
+      const bor = this.olish().filter((p) => p.yoqilgan && p.kalit).flatMap(yoyish);
       if (!bor.length) throw new AIXato("kalit", "Birorta ham AI provayder ulanmagan. Sozlamalarda kalit kiriting.");
       const hozir = Date.now();
       const p = bor.find((b) => (this.dam.get(b.id)?.gacha ?? 0) <= hozir);
@@ -249,11 +218,6 @@ export async function sinab(p: Provayder): Promise<string> {
 }
 
 export async function modellar(p: Provayder): Promise<string[]> {
-  if (p.tur === "claude") {
-    const v: string[] = [];
-    for await (const m of claudeMijoz(p).models.list()) v.push(m.id);
-    return v;
-  }
   if (p.tur === "gemini") {
     const r = await fetch(`${p.manzil || PROVAYDER.gemini.manzil}/v1beta/models?pageSize=1000`, { headers: { "x-goog-api-key": p.kalit } });
     if (!r.ok) throw httpXato(r.status, await r.text());
@@ -262,7 +226,7 @@ export async function modellar(p: Provayder): Promise<string[]> {
   const r = await fetch(`${(p.manzil || PROVAYDER[p.tur].manzil).replace(/\/+$/, "")}/models`, { headers: p.kalit ? { authorization: `Bearer ${p.kalit}` } : {} });
   if (!r.ok) throw httpXato(r.status, await r.text());
   const ids: string[] = (await r.json()).data.map((m: any) => m.id);
-  return p.tur === "openrouter" ? ["openrouter/free", ...ids.filter((i) => i.endsWith(":free")).sort(), ...ids.filter((i) => !i.endsWith(":free")).sort()] : ids.sort();
+  return ["openrouter/free", ...ids.filter((i) => i.endsWith(":free")).sort(), ...ids.filter((i) => !i.endsWith(":free")).sort()];
 }
 
 /** AI javobidan JSON'ni ajratib oladi: ```json bloki yoki ortiqcha gap bo'lsa ham. */

@@ -19,6 +19,7 @@ nav button { margin-left: auto; }
 main { padding: 1rem 1.2rem 2rem; }
 a { color: var(--havola); }
 a:visited { color: var(--korilgan); }
+.muallif, .muallif:visited { color: var(--havola); text-decoration: underline; }
 h1 { font-size: 1.35rem; line-height: 1.25; margin: 0 0 .6rem; }
 h2 { font-size: 1.15rem; margin: 1.6rem 0 .5rem; border-bottom: 1px solid var(--chiziq); }
 .xira { color: var(--xira); margin: .25rem 0; font-size: .92rem; }

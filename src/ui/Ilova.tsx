@@ -27,7 +27,10 @@ export function Ilova() {
   return (
     <div className="sahifa">
       <header className="tepa">
-        <a className="logo" href="#/">Kurs ishi generatori</a>
+        <div className="qator oraliq">
+          <a className="logo" href="#/">Kurs ishi generatori</a>
+          <a className="muallif" href="https://github.com/hexjasur/kurs-ishi-generator" target="_blank" rel="noreferrer">hexjasur</a>
+        </div>
         <nav>
           {menyu.map(([y, n]) => <a key={y} href={"#" + y} aria-current={yol === y ? "page" : undefined}>{n}</a>)}
           <Rejim />

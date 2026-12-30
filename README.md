@@ -12,6 +12,10 @@ Mavzu, fan va ismingizni kiritasiz, ilova mundarija tuzadi, matnni yozadi, haqiq
 - **Ishlagan kod.** Python kodi brauzerda chindan bajariladi va natijasi ishga qo'yiladi. Python o'rnatish shart emas.
 - **Word.** Mundarija (titul ixtiyoriy), hoshiyalar chap 3, o'ng 1 sm, Times New Roman 14, interval 1,5, raqamlangan jadval, rasm va listinglar, Word'da tahrirlanadigan formulalar.
 
+## Onlayn ishlatish
+
+https://hexjasur.github.io/kurs-ishi-generator/ sahifasini oching, AI kalitingizni kiriting va ishlating. Kalit va ishlar faqat shu brauzerda saqlanadi.
+
 ## O'rnatish
 
 1. [nodejs.org](https://nodejs.org) saytidan Node.js'ning LTS versiyasini o'rnating (22.12 yoki undan yangi).

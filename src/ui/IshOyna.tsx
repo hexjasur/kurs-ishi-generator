@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { docxYasa, rasmYukla } from "../lib/docx";
+import { rasmYukla } from "../lib/docx";
 import { kodBajar, MAX_BET, MIN_BET, qaytaYoz, rejaTuz, toxtat, yozdir } from "../lib/generator";
 import { bolimBeti, bolimElementlari, hujjat, jamiBet } from "../lib/hujjat";
 import { ombor } from "../lib/ombor";
@@ -8,14 +8,17 @@ import { yangiId, type Bolim, type Ish } from "../lib/turlar";
 import { qoldaManbalar } from "../lib/manbalar";
 import { Korinish } from "./Korinish";
 import { RejaTahrir } from "./RejaTahrir";
-import { faylNomi, HOLAT, Sanoq, useJonli, yuklabBer } from "./umumiy";
+import { HOLAT, Sanoq, useJonli, useWord } from "./umumiy";
 
 const BELGI = { kutmoqda: "○", yozilmoqda: "◐", tayyor: "●", xato: "!" } as const;
 
 export function IshOyna({ ish }: { ish: Ish }) {
   const jonli = useJonli()[ish.id];
   const [tanlangan, st] = useState<string>("hammasi");
-  const [eksport, se] = useState("");
+  const { word, xabar: eksport } = useWord(ish);
+  const asos = useRef<HTMLDivElement>(null);
+  // Mundarijadan tanlangan bo'lim pastda ochiladi, shu joyga olib boriladi.
+  const och = (id: string) => { st(id); requestAnimationFrame(() => asos.current?.scrollIntoView({ block: "nearest" })); };
   const yozilayotgan = ish.bolimlar.find((b) => b.holat === "yozilmoqda");
   const bet = useMemo(() => jamiBet(ish), [ish]);
   const bolim = ish.bolimlar.find((b) => b.id === tanlangan);
@@ -28,19 +31,10 @@ export function IshOyna({ ish }: { ish: Ish }) {
     if (y) oxirgi.current = y;
   }, [yozilayotgan?.id]);
 
-  async function word() {
-    se("Yig'ilmoqda…");
-    try {
-      const f = await docxYasa(ish, rasmYukla, ish.malumot.format.gerb ? await gerb() : undefined);
-      yuklabBer(f as BlobPart, `${faylNomi(ish.malumot.talaba)}_${faylNomi(ish.malumot.mavzu)}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-      se("");
-    } catch (e) { se("Word fayl yig'ilmadi: " + (e as Error).message); }
-  }
-
   const h = jonli?.hodisa;
   return (
-    <main className="ish">
-      <div className="boshi">
+    <main>
+      <div>
         <div>
           <h1>{ish.malumot.mavzu}</h1>
           <p className="xira">{ish.malumot.fan} · {ish.malumot.talaba} · {HOLAT[ish.holat]}{bet > 0 && ` · taxminan ${bet} bet`}{ish.tokenChiqish > 0 && ` · ${Math.round((ish.tokenKirish + ish.tokenChiqish) / 1000)} ming token`}</p>
@@ -49,6 +43,7 @@ export function IshOyna({ ish }: { ish: Ish }) {
           {jonli ? <button className="tugma" onClick={() => toxtat(ish.id)}>To'xtatish</button>
             : ish.bolimlar.length > 0 && ish.holat !== "tayyor" ? <button className="tugma asosiy" onClick={() => void yozdir(ish.id)}>Davom ettirish</button>
             : !ish.reja && <button className="tugma asosiy" onClick={() => void rejaTuz(ish.id)}>Reja tuzish</button>}
+          {ish.bolimlar.some((b) => b.matn) && <a className="tugma asosiy" href={`#/ish/${ish.id}/korish`}>Kurs ishini ko'rish</a>}
           {ish.bolimlar.some((b) => b.matn) && <button className={"tugma" + (ish.holat === "tayyor" ? " asosiy" : "")} onClick={() => void word()}>Word yuklash</button>}
         </div>
       </div>
@@ -65,21 +60,22 @@ export function IshOyna({ ish }: { ish: Ish }) {
       {ish.holat === "tayyor" && (bet < MIN_BET || bet > MAX_BET) && <p className="ogoh">Hajm {bet} bet, chegara {MIN_BET}–{MAX_BET}. Bo'limni “Qayta yozish” bilan {bet < MIN_BET ? "kengaytiring" : "qisqartiring"}.</p>}
 
       {!ish.bolimlar.length ? (ish.reja && !jonli ? <RejaTahrir key={JSON.stringify(ish.reja)} ish={ish} /> : null) : (
-        <div className="ikki">
-          <aside>
-            <button aria-pressed={tanlangan === "hammasi"} onClick={() => st("hammasi")}>Butun ish</button>
+        <div>
+          <details className="mundarija" open>
+            <summary>Mundarija</summary>
+            <button aria-pressed={tanlangan === "hammasi"} onClick={() => och("hammasi")}>Butun ish</button>
             {ish.bolimlar.map((b, i) => (
               <div key={b.id}>
                 {b.tur === "paragraf" && b.bob !== ish.bolimlar[i - 1]?.bob && <p className="bob">{b.bob}-bob. {ish.reja!.boblar[b.bob - 1].nomi}</p>}
-                <button aria-pressed={tanlangan === b.id} className={b.holat} onClick={() => st(b.id)}>
+                <button aria-pressed={tanlangan === b.id} className={b.holat} onClick={() => och(b.id)}>
                   <span aria-label={b.holat}>{BELGI[b.holat]}</span> {b.raqam} {b.sarlavha}
                 </button>
               </div>
             ))}
-            <button aria-pressed={tanlangan === "manbalar"} onClick={() => st("manbalar")}>Adabiyotlar ({ish.manbalar.length})</button>
-            <button aria-pressed={tanlangan === "jurnal"} onClick={() => st("jurnal")}>Jurnal</button>
-          </aside>
-          <div className="asos">
+            <button aria-pressed={tanlangan === "manbalar"} onClick={() => och("manbalar")}>Adabiyotlar ({ish.manbalar.length})</button>
+            <button aria-pressed={tanlangan === "jurnal"} onClick={() => och("jurnal")}>Jurnal</button>
+          </details>
+          <div className="asos" ref={asos}>
             {bolim ? <BolimOyna key={bolim.id} ish={ish} b={bolim} band={!!jonli} />
               : tanlangan === "manbalar" ? <ManbaOyna key={ish.manbalar.length} ish={ish} />
               : tanlangan === "jurnal" ? <ul className="jurnal">{[...ish.jurnal].reverse().map((j, i) => <li key={i}><time>{new Date(j.vaqt).toLocaleTimeString("uz")}</time> {j.matn}</li>)}</ul>
@@ -95,8 +91,6 @@ function Butun({ ish }: { ish: Ish }) {
   const e = useMemo(() => hujjat(ish), [ish]);
   return <Korinish elementlar={e} />;
 }
-
-async function gerb() { return rasmYukla(new URL("gerb.png", document.baseURI).href); }
 
 function BolimOyna({ ish, b, band }: { ish: Ish; b: Bolim; band: boolean }) {
   const [matn, sm] = useState<string | null>(null);

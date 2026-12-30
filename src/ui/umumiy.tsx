@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ombor } from "../lib/ombor";
 import { jonliHolat } from "../lib/generator";
+import { docxYasa, rasmYukla } from "../lib/docx";
 import type { Ish } from "../lib/turlar";
 
 export const useOmbor = () => useSyncExternalStore(ombor.obuna, ombor.holat);
@@ -34,3 +35,17 @@ export function yuklabBer(malumot: BlobPart, nom: string, tur: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 }
 export const faylNomi = (s: string) => s.replace(/['`‘’ʻʼ"“”]/g, "").replace(/[^\p{L}\p{N}]+/gu, "_").slice(0, 60).replace(/^_|_$/g, "");
+
+export function useWord(ish: Ish) {
+  const [xabar, sx] = useState("");
+  async function word() {
+    sx("Yig'ilmoqda…");
+    try {
+      const gerb = ish.malumot.format.gerb ? await rasmYukla(new URL("gerb.png", document.baseURI).href) : undefined;
+      const f = await docxYasa(ish, rasmYukla, gerb);
+      yuklabBer(f as BlobPart, `${faylNomi(ish.malumot.talaba)}_${faylNomi(ish.malumot.mavzu)}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      sx("");
+    } catch (e) { sx("Word fayl yig'ilmadi: " + (e as Error).message); }
+  }
+  return { word, xabar };
+}

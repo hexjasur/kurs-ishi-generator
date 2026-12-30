@@ -32,7 +32,7 @@ export function Yangi() {
   }
 
   return (
-    <main className="tor">
+    <main>
       <h1>Yangi ish</h1>
       <form onSubmit={yubor}>
         <Maydon nom="Mavzu"><textarea name="mavzu" rows={2} required value={m.mavzu} onChange={(e) => qoy({ mavzu: e.target.value })} placeholder="Maple tizimida Laplas integral almashtirishlari va tatbiqlari" /></Maydon>

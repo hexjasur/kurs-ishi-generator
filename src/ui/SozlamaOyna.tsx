@@ -10,7 +10,7 @@ export function SozlamaOyna() {
   const saqla = (v: Provayder[]) => { zanjir.tozala(); void ombor.sozla({ provayderlar: v }); };
   const kochir = (i: number, d: number) => { const v = [...s.provayderlar]; [v[i], v[i + d]] = [v[i + d], v[i]]; saqla(v); };
   return (
-    <main className="tor">
+    <main>
       <h1>Sozlamalar</h1>
       <h2>AI provayderlar</h2>
       <p className="xira">Ilova yuqoridagisidan boshlaydi. Limit tugasa yoki xato chiqsa, keyingisi yozilgan joydan davom etadi. Kalitlar faqat shu brauzerda saqlanadi.</p>
